@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: adversarial-ml-framework
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python scripts/train.py
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
