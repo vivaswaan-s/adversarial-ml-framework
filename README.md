@@ -30,6 +30,8 @@ pytest -v
 
 Requirements: Python 3.10 or newer. No GPU and no paid services are needed.
 
+Step-by-step setup for another machine (Windows, macOS, Linux), a dashboard test checklist and troubleshooting: [`docs/RUNNING.md`](docs/RUNNING.md).
+
 ---
 
 ## What the system does
@@ -97,7 +99,9 @@ The training script prints 9 integrity checks, all passing: no train/test overla
 | GET | `/api/health` | Liveness check |
 | GET | `/api/results` | Stored evaluation results (`artifacts/results.json`) |
 | POST | `/api/attack` `{"attack": "PGD", "eps": 0.5}` | Run one attack live against RF, GB, LR and the adversarially trained RF |
+| POST | `/api/attack/stream` (same body) | Same attack, streamed as NDJSON: one log line as the server writes it, progress updates, then the result |
 | POST | `/api/defense` `{"defense": "LAYERED"}` | Re-run all four attacks against one defense |
+| POST | `/api/defense/stream` (same body) | Same defense run, streamed live (this is what the dashboard uses) |
 | POST | `/api/benchmark` | Re-run the full attack × defense benchmark (about a minute) |
 | POST | `/api/scan` (multipart `file`) | Parse a PE file and return features, model scores, auxiliary signals and the ALLOW/DEFER/BLOCK decision |
 
@@ -112,7 +116,8 @@ web/index.html   dashboard (served at /)
 scripts/train.py training + full evaluation -> artifacts/
 data/            ClaMP dataset
 tests/           pytest suite (TC01-TC10, API, reproducibility) + benign PE fixtures
-docs/            architecture and limitations
+docs/            architecture, limitations, setup guide
+render.yaml      optional Render blueprint for a hosted demo
 run.py           one-command launcher
 ```
 
