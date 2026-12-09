@@ -191,10 +191,6 @@ tr:hover td{background:rgba(255,255,255,.015)}
 <div class="topbar">
   <div class="tb-title">Adversarial ML Framework — <span>Malware Classification</span></div>
   <span class="tb-chip" id="tb-src">—</span>
-  <label class="tb-toggle" title="Pause between printed log lines. The lines themselves are real server output; this only sets how fast they are shown.">Log speed
-    <select id="speed" style="background:var(--bg3);color:var(--white);border:1px solid var(--border);border-radius:4px;font-size:.7rem;padding:2px 4px">
-      <option value="60">Fast</option><option value="250" selected>Normal</option><option value="600">Presentation</option>
-    </select></label>
 </div>
 
 <div style="padding:14px 24px 0"><div class="banner" id="api-banner"></div></div>
@@ -550,7 +546,8 @@ function setBar(termId, pct) {
 // Reads the server's NDJSON stream: each log line is printed as the server writes it.
 // A short gap (LINE_GAP ms) between printed lines keeps fast runs readable; it only
 // spaces out real lines and never invents any.
-const lineGap = () => Number($('speed').value);
+const LINE_GAP_MS = 600;  // display pace only; the lines are real server output
+const lineGap = () => LINE_GAP_MS;
 async function streamJob(path, obj, termId) {
   const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj || {}) });
   if (!res.ok) { let b = null; try { b = await res.json(); } catch (_) {} throw new Error((b && (b.error || b.detail)) || `HTTP ${res.status}`); }

@@ -65,7 +65,7 @@ Expect **30 passed**. Then in the dashboard:
 | Defense Tester | Run Adversarial Training, Ensemble, Squeezing, Layered | Log streams, then a table. Layered: 0 or 1 of 513 get through |
 | Analysis | "Re-run Full Benchmark Live" (about 1 minute) | Ends with "identical to stored results" |
 
-The **Log speed** selector in the top bar (Fast / Normal / Presentation) sets how quickly log lines are printed. The lines are real server output; the selector only changes the pace.
+Log lines are printed one every 0.6 s (`LINE_GAP_MS` in `web/index.html`). The lines are real server output; the constant only sets the display pace.
 
 The two fixture `.exe` files are harmless launchers from the MIT-licensed setuptools package. Antivirus software may scan them.
 
