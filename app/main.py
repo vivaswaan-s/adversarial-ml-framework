@@ -143,6 +143,10 @@ def attack_job(req: AttackRequest, log):
         f"mean L1 = {p['mean_l1']:.2f}, max |delta| = {p['max_linf']:.3f}")
     top = sorted(res["sample_delta"].items(), key=lambda kv: -abs(kv[1]))[:3]
     log("Sample #1 largest changes: " + ", ".join(f"{k} {v:+.2f}" for k, v in top if abs(v) > 1e-9))
+    changed = [(k, b, a) for k, (b, a) in res["sample_raw"].items() if abs(a - b) > 1e-9]
+    log(f"Sample #1 feature table: {len(changed)} of {len(C.FEATURE_NAMES)} features changed (raw value before -> after, attack rule)")
+    for k, b, a in changed:
+        log(f"   {k:<28} {b:>14,.2f} -> {a:>14,.2f}   [{C.FEATURE_BY_NAME[k].attack}]")
     log.progress(72)
     if req.attack in ("FGSM", "PGD"):
         eps_used = req.eps if req.eps is not None else (P.fgsm_eps if req.attack == "FGSM" else P.pgd_eps)

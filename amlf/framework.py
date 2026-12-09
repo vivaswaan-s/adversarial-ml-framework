@@ -184,6 +184,9 @@ class Framework:
         out["params"] = main.params
         out["perturbation"] = A.perturbation_stats(Z0, main.Z_adv)
         out["sample_delta"] = {n: round(float(v), 3) for n, v in zip(C.FEATURE_NAMES, main.Z_adv[0] - Z0[0])}
+        raw0, raw1 = self.fs.to_raw(Z0[0])[0], self.fs.to_raw(main.Z_adv[0])[0]
+        out["sample_raw"] = {n: [round(float(a), 3), round(float(b), 3)]
+                             for n, a, b in zip(C.FEATURE_NAMES, raw0, raw1)}
         if key != "GAMMA":
             out["layered_decisions"] = self._decision_counts(main.Z_adv)
         elif "LAYERED" in per_target:
