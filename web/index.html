@@ -200,38 +200,34 @@ tr:hover td{background:rgba(255,255,255,.015)}
   <div class="kpi-row" id="kpis"></div>
 
   <div class="card">
-    <div class="card-t">System Architecture — Layered Attack-Defend Loop</div>
+    <div class="card-t">System Architecture — Five-Layer Decision Path</div>
     <div class="pipe">
       <div class="pbox" style="background:#0a1525;border:1px solid var(--cyan2)">
-        <div class="pbox-t" style="color:var(--cyan)">REPRESENTATION</div>
-        <div class="pbox-s">PE file → 20 static<br>header features</div>
-      </div>
-      <div class="parr">→</div>
-      <div class="pbox" style="background:#160510;border:1px solid #7a0020">
-        <div class="pbox-t" style="color:var(--red)">ATTACK</div>
-        <div class="pbox-s">FGSM · PGD-40<br>Mimicry · GAMMA-style</div>
-      </div>
-      <div class="parr">→</div>
-      <div class="pbox" style="background:#140e00;border:1px solid #7a5000">
-        <div class="pbox-t" style="color:var(--orange)">VETTING</div>
-        <div class="pbox-s">Misclassification<br>+ validity/constraints</div>
+        <div class="pbox-t" style="color:var(--cyan)">1 REPRESENTATION</div>
+        <div class="pbox-s">20 static PE header features (pefile)<br>log transform + standardisation</div>
       </div>
       <div class="parr">→</div>
       <div class="pbox" style="background:#041208;border:1px solid #064020">
-        <div class="pbox-t" style="color:var(--green)">BASE DETECTION</div>
-        <div class="pbox-s">Adv. training · Ensemble<br>Feature squeezing</div>
+        <div class="pbox-t" style="color:var(--green)">2 BASE DETECTION</div>
+        <div class="pbox-s">Adversarially trained Random Forest<br>compared: RF · GB · LR · ensemble · squeezing</div>
       </div>
       <div class="parr">→</div>
       <div class="pbox" style="background:#0d0a20;border:1px solid #4c3a99">
-        <div class="pbox-t" style="color:#a78bfa">AUX + POLICY</div>
-        <div class="pbox-s">Anomaly · disagreement<br>Allow / Defer / Block</div>
+        <div class="pbox-t" style="color:#a78bfa">3 AUXILIARY DETECTION</div>
+        <div class="pbox-s">Isolation Forest anomaly score<br>model disagreement + squeezing shift</div>
+      </div>
+      <div class="parr">→</div>
+      <div class="pbox" style="background:#140e00;border:1px solid #7a5000">
+        <div class="pbox-t" style="color:var(--orange)">4 DECISION POLICY</div>
+        <div class="pbox-s">P(malware) ≥ 0.5 → Block<br>uncertain or flagged → Defer, else Allow</div>
       </div>
       <div class="parr">→</div>
       <div class="pbox" style="background:#0a1525;border:1px solid var(--cyan2)">
-        <div class="pbox-t" style="color:var(--cyan)">EVALUATION</div>
-        <div class="pbox-s">Robustness metrics<br>+ feedback</div>
+        <div class="pbox-t" style="color:var(--cyan)">5 EVALUATION</div>
+        <div class="pbox-s">accuracy, FPR, evasion<br>queries, latency · 9 integrity checks</div>
       </div>
     </div>
+    <div class="note" style="margin-top:12px"><span style="color:var(--red);font-weight:600">Attack module</span> (FGSM · PGD-40 gray-box, Mimicry · GAMMA-style black-box) feeds adversarial samples into layer 2. Evaluation results feed retraining. A file ends as one of three decisions: <b style="color:var(--green)">ALLOW</b> · <b style="color:var(--orange)">DEFER</b> · <b style="color:var(--red)">BLOCK</b>.</div>
   </div>
 
   <div class="g2">
