@@ -541,6 +541,36 @@ async function api(path, opts) {
   if (!res.ok) { const e = new Error((body && (body.error || body.detail)) || `HTTP ${res.status}`); e.body = body; throw e; }
   return body;
 }
+// Reads the server's NDJSON stream: each log line is printed as the server writes it.
+// A short gap (LINE_GAP ms) between printed lines keeps fast runs readable; it only
+// spaces out real lines and never invents any.
+const LINE_GAP = 70;
+async function streamJob(path, obj, termId) {
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj || {}) });
+  if (!res.ok) { let b = null; try { b = await res.json(); } catch (_) {} throw new Error((b && (b.error || b.detail)) || `HTTP ${res.status}`); }
+  const lvl = { info: 'dim', ok: 'ok', warn: 'warn', err: 'err' };
+  const reader = res.body.getReader(), dec = new TextDecoder();
+  let buf = '', result = null, failure = null, last = 0;
+  const handle = async m => {
+    if (m.type === 'log') {
+      const wait = last + LINE_GAP - performance.now();
+      if (wait > 0) await new Promise(r => setTimeout(r, wait));
+      tlog(termId, lvl[m.level] || 'dim', '[SERVER] ' + m.msg, m.t); last = performance.now();
+    } else if (m.type === 'result') result = m.result;
+    else if (m.type === 'error') failure = m.error;
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) { const s = buf.slice(0, i); buf = buf.slice(i + 1); if (s.trim()) await handle(JSON.parse(s)); }
+  }
+  if (buf.trim()) await handle(JSON.parse(buf));
+  if (failure) throw new Error(failure);
+  if (result === null) throw new Error('stream ended without a result');
+  return result;
+}
 function post(path, obj) { return api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj || {}) }); }
 
 function go(name, el) {
@@ -727,10 +757,7 @@ async function atk(key) {
   if (key === 'GAMMA') tlog('atk-log', 'warn', '[RUN]     Black-box search queries each target model; this takes a few seconds…');
   const t0 = performance.now();
   try {
-    const r = await post('/api/attack', { attack: key, eps });
-    serverLog('atk-log', r.log);
-    const a = r.result;
-    MODEL_KEYS.concat(['ADV']).forEach(t => tlog('atk-log', evRate(a.evaded[t]) > 15 ? 'err' : 'warn', `[SCORE]   ${(T_NAME[t] + ':').padEnd(22)} evasion ${f1(evRate(a.evaded[t]))}%  (${a.evaded[t]}/${a.n})`));
+    const a = await streamJob('/api/attack/stream', { attack: key, eps }, 'atk-log');
     tlog('atk-log', 'hi', `[DONE]    Round trip ${((performance.now() - t0) / 1000).toFixed(2)}s`);
     renderAttackResult(key, a);
   } catch (e) { tlog('atk-log', 'err', '[ERROR]   ' + e.message); }
@@ -762,10 +789,9 @@ async function def_(key) {
   tlog('def-log', 'info', `[RUN]     ${R.defenses[key].name} → POST /api/defense (re-runs all ${ATK_KEYS.length} attacks)`);
   const t0 = performance.now();
   try {
-    const r = await post('/api/defense', { defense: key });
-    serverLog('def-log', r.log);
+    const result = await streamJob('/api/defense/stream', { defense: key }, 'def-log');
     tlog('def-log', 'hi', `[DONE]    Round trip ${((performance.now() - t0) / 1000).toFixed(1)}s`);
-    renderDefenseResult(key, r.result);
+    renderDefenseResult(key, result);
   } catch (e) { tlog('def-log', 'err', '[ERROR]   ' + e.message); }
   finally { endBusy('pg-defense', 'def-log'); }
 }

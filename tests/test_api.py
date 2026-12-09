@@ -1,4 +1,6 @@
 """API tests (FastAPI TestClient)."""
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -28,6 +30,29 @@ def test_dashboard_served(client):
 def test_attack_live(client):
     r = client.post("/api/attack", json={"attack": "PGD", "eps": 0.3}).json()
     assert set(r["result"]["evaded"]) == {"RF", "GB", "LR", "ADV"} and r["log"]
+
+
+def _ndjson(resp):
+    return [json.loads(x) for x in resp.text.splitlines() if x.strip()]
+
+
+def test_attack_stream_matches_plain_endpoint(client):
+    body = {"attack": "PGD", "eps": 0.3}
+    msgs = _ndjson(client.post("/api/attack/stream", json=body))
+    logs = [m for m in msgs if m["type"] == "log"]
+    assert len(logs) >= 5 and msgs[-1]["type"] == "result"
+    plain = client.post("/api/attack", json=body).json()["result"]
+    assert msgs[-1]["result"]["evaded"] == plain["evaded"]  # same real numbers either way
+
+
+def test_defense_stream(client):
+    msgs = _ndjson(client.post("/api/defense/stream", json={"defense": "ADV"}))
+    assert msgs[-1]["type"] == "result" and set(msgs[-1]["result"]) == {"FGSM", "PGD", "Mimicry", "GAMMA"}
+
+
+def test_stream_rejects_bad_input(client):
+    assert client.post("/api/attack/stream", json={"attack": "NOPE"}).status_code == 422
+    assert client.post("/api/defense/stream", json={"defense": "NOPE"}).status_code == 422
 
 
 @pytest.mark.parametrize("body", [{"attack": "NOPE"}, {"attack": "PGD", "eps": 9}, {}])
