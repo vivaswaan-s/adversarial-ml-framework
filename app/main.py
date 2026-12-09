@@ -49,6 +49,11 @@ class Logger:
         if self.sink:
             self.sink(dict(type="log", **line))
 
+    def progress(self, pct):
+        """Real completion of the job's stages, drawn as the progress bar."""
+        if self.sink:
+            self.sink(dict(type="progress", pct=round(pct)))
+
 
 def stream_job(job, *args):
     """Run job(*args, log) in a worker thread and yield NDJSON: one line per log
@@ -100,53 +105,97 @@ def _check_defense(req: DefenseRequest):
 def attack_job(req: AttackRequest, log):
     """Every line logged here states something the server just computed."""
     fw, Z0, P = STATE["fw"], STATE["Z0"], C.ATTACKS
-    n = len(Z0)
+    n, T = len(Z0), fw.targets()
+    shown = MODEL_KEYS + ["ADV"]
     t = time.perf_counter()
+    log.progress(3)
+    log(f"Loaded framework: {len(C.FEATURE_NAMES)} features, trained on {len(fw.X_train)} samples, seed {fw.seed}")
     log(f"Attack set: {n} test malware samples detected by every target (clean files, before any attack)")
+    for tk in shown:
+        log(f"Clean baseline {tk}: {int(T[tk].detects(Z0).sum())}/{n} detected before the attack")
+    log.progress(12)
     if req.attack in ("FGSM", "PGD"):
         eps = req.eps if req.eps is not None else (P.fgsm_eps if req.attack == "FGSM" else P.pgd_eps)
         steps = 1 if req.attack == "FGSM" else P.pgd_steps
-        log(f"Gradient source: surrogate MLP {C.MODELS.surrogate['hidden_layer_sizes']} (white-box on the surrogate, "
-            f"transferred to the targets); eps = {eps:.2f} (L-inf, z-units), {steps} step(s)")
+        log(f"Threat model: gray-box transfer. Gradients come from a surrogate MLP "
+            f"{C.MODELS.surrogate['hidden_layer_sizes']}, not from the targets")
+        log(f"Parameters: eps = {eps:.2f} (L-inf, z-units), {steps} step(s)"
+            + (f", step size {P.pgd_step_frac * eps:.3f}, random start" if req.attack == "PGD" else ""))
     elif req.attack == "Mimicry":
-        log(f"No model access: blending each sample {P.mimicry_alpha:.0%} toward the benign training centroid")
+        log("Threat model: no model access, only benign training statistics")
+        log(f"Parameters: alpha = {P.mimicry_alpha}, x' = {1 - P.mimicry_alpha:.2f}*x + {P.mimicry_alpha}*benign centroid")
     else:
-        log(f"Black-box genetic search: population {P.gamma_pop} x {P.gamma_gens} generations "
-            f"= {P.gamma_pop * P.gamma_gens} queries/sample, run separately against each target", "warn")
-    res = fw.evaluate_attack(req.attack, eps=req.eps, Z0=Z0, log=log, targets=MODEL_KEYS + ["ADV"])
+        log("Threat model: black-box, only the target's output score is queried")
+        log(f"Parameters: population {P.gamma_pop} x {P.gamma_gens} generations = {P.gamma_pop * P.gamma_gens} "
+            f"queries/sample, lambda {P.gamma_lambda}, only additive/free features may change", "warn")
+    log.progress(20)
+    log(f"Running {req.attack} on {n} samples...", "warn")
+    res = fw.evaluate_attack(req.attack, eps=req.eps, Z0=Z0, log=log, targets=shown)
+    log.progress(60)
+    for k, v in res["seconds"].items():
+        log(f"Timing {k}: {v}s")
+    if res.get("curve"):
+        for tk, curve in res["curve"].items():
+            for g in sorted({0, len(curve) // 4, len(curve) // 2, 3 * len(curve) // 4, len(curve) - 1}):
+                log(f"Search vs {tk}, generation {g + 1}/{len(curve)}: mean best P(malware) = {curve[g]:.3f}")
     p = res["perturbation"]
     log(f"Perturbation over {n} samples: {p['mean_features_changed']:.1f} features changed on average, "
-        f"max |delta| = {p['max_linf']:.3f}")
+        f"mean L1 = {p['mean_l1']:.2f}, max |delta| = {p['max_linf']:.3f}")
+    top = sorted(res["sample_delta"].items(), key=lambda kv: -abs(kv[1]))[:3]
+    log("Sample #1 largest changes: " + ", ".join(f"{k} {v:+.2f}" for k, v in top if abs(v) > 1e-9))
+    log.progress(72)
     if req.attack in ("FGSM", "PGD"):
         eps_used = req.eps if req.eps is not None else (P.fgsm_eps if req.attack == "FGSM" else P.pgd_eps)
-        log(f"Budget check: max |delta| {p['max_linf']:.3f} <= eps {eps_used:.2f}: "
-            f"{'pass' if p['max_linf'] <= eps_used + 1e-9 else 'FAIL'}",
-            "ok" if p["max_linf"] <= eps_used + 1e-9 else "err")
+        ok = p["max_linf"] <= eps_used + 1e-9
+        log(f"Budget check: max |delta| {p['max_linf']:.3f} <= eps {eps_used:.2f}: {'pass' if ok else 'FAIL'}",
+            "ok" if ok else "err")
     elif req.attack == "GAMMA":
         bad = sum(sum(v.values()) if isinstance(v, dict) else int(v) for v in res["violations"].values())
         log(f"Constraint check: {bad} samples edit a locked feature or decrease an additive one",
             "ok" if bad == 0 else "err")
     log(f"Validity check: every adversarial vector in range and integral where required: "
         f"{'pass' if res['valid'] else 'FAIL'}", "ok" if res["valid"] else "err")
-    for tk in MODEL_KEYS + ["ADV"]:
+    log.progress(82)
+    for i, tk in enumerate(shown):
         e = res["evaded"][tk]
-        log(f"Scored against {tk}: {e}/{n} evaded ({100 * e / n:.1f}%)", "ok" if e == 0 else "warn")
+        log(f"Scored against {tk}: {e}/{n} evaded ({100 * e / n:.1f}%), {n - e} still detected",
+            "ok" if e == 0 else "warn")
+        log.progress(82 + 12 * (i + 1) / len(shown))
+    if "layered_decisions" in res:
+        d = res["layered_decisions"]
+        log(f"Layered system on these samples: ALLOW {d['ALLOW']}, DEFER {d['DEFER']}, BLOCK {d['BLOCK']}")
+    log.progress(100)
     log(f"Finished in {time.perf_counter() - t:.2f}s", "ok")
     return res
 
 
 def defense_job(req: DefenseRequest, log):
     fw, Z0 = STATE["fw"], STATE["Z0"]
-    t = time.perf_counter()
-    log(f"Defense {req.defense} vs all {len(ATTACK_KEYS)} attacks on {len(Z0)} malware samples "
-        f"(each attack is re-run against it)")
+    n, t = len(Z0), time.perf_counter()
+    log.progress(3)
+    log(f"Defense {req.defense}: {len(ATTACK_KEYS)} attacks x {n} malware samples, each attack re-run against it")
+    c = STATE["results"]["clean"].get(req.defense, {})
+    if "accuracy" in c:
+        log(f"Clean test performance: accuracy {100 * c['accuracy']:.1f}%, FPR {100 * c['fpr']:.1f}%")
+    elif "benign_allowed" in c:
+        log(f"Clean test performance: {100 * c['benign_allowed']:.1f}% of benign allowed, "
+            f"{100 * c['malware_blocked']:.1f}% of malware blocked")
+    log(f"Clean baseline: {int(fw.targets()[req.defense].detects(Z0).sum())}/{n} attack-set samples detected before any attack")
     out = {}
-    for k in ATTACK_KEYS:
-        log(f"Running {k}...")
+    for i, k in enumerate(ATTACK_KEYS):
+        log(f"[{i + 1}/{len(ATTACK_KEYS)}] Running {k}...", "warn" if k == "GAMMA" else "info")
+        t1 = time.perf_counter()
         r = fw.evaluate_attack(k, Z0=Z0, targets=["RF", req.defense])
         out[k] = r
-        log(f"{k}: {r['evaded'][req.defense]}/{r['n']} evade {req.defense} "
-            f"(no defense: {r['evaded']['RF']}/{r['n']})", "ok" if r['evaded'][req.defense] == 0 else "warn")
+        e, base = r["evaded"][req.defense], r["evaded"]["RF"]
+        log(f"{k}: perturbation mean {r['perturbation']['mean_features_changed']:.1f} features, "
+            f"max |delta| {r['perturbation']['max_linf']:.2f}, valid: {'yes' if r['valid'] else 'NO'}, "
+            f"{time.perf_counter() - t1:.1f}s")
+        log(f"{k}: {e}/{n} evade {req.defense} (no defense: {base}/{n})", "ok" if e == 0 else "warn")
+        log.progress(3 + 94 * (i + 1) / len(ATTACK_KEYS))
+    worst = max(ATTACK_KEYS, key=lambda k: out[k]["evaded"][req.defense])
+    log(f"Hardest attack for {req.defense}: {worst} ({out[worst]['evaded'][req.defense]}/{n})")
+    log.progress(100)
     log(f"Finished in {time.perf_counter() - t:.2f}s", "ok")
     return out
 
