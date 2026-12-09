@@ -1,0 +1,915 @@
+{
+  "meta": {
+    "dataset": "ClaMP (Kumar et al.) - Integrated feature set",
+    "seed": 42,
+    "env": "Python 3.13.18 \u00b7 scikit-learn 1.9.1 \u00b7 numpy 2.5.3",
+    "generated": "2026-12-09 14:44:02",
+    "eval_seconds": 112.6
+  },
+  "dataset": {
+    "source": "ClaMP_Integrated-5184.csv",
+    "rows_raw": 5210,
+    "rows_with_missing": 0,
+    "duplicates_removed": 3,
+    "rows": 5207,
+    "train": {
+      "total": 3123,
+      "benign": 1492,
+      "malware": 1631
+    },
+    "val": {
+      "total": 1042,
+      "benign": 498,
+      "malware": 544
+    },
+    "test": {
+      "total": 1042,
+      "benign": 498,
+      "malware": 544
+    },
+    "num_features": 20,
+    "attack_set": 513,
+    "test_malware": 544
+  },
+  "models": {
+    "RF": {
+      "name": "Random Forest",
+      "params": "n_estimators=200, min_samples_leaf=1"
+    },
+    "GB": {
+      "name": "Gradient Boosting",
+      "params": "n_estimators=150, learning_rate=0.05, max_depth=3"
+    },
+    "LR": {
+      "name": "Logistic Regression",
+      "params": "C=1.0, solver=lbfgs, max_iter=2000"
+    },
+    "SURROGATE": {
+      "name": "Surrogate MLP (attacker)",
+      "params": "{'hidden_layer_sizes': (64, 32), 'activation': 'relu', 'alpha': 0.001, 'max_iter': 600, 'early_stopping': True}"
+    }
+  },
+  "defenses": {
+    "ADV": {
+      "name": "Adversarial training (PGD-augmented RF)"
+    },
+    "ENS": {
+      "name": "Ensemble (RF + GB + LR, soft vote)"
+    },
+    "SQ": {
+      "name": "Feature squeezing (RF + squeeze detector)"
+    },
+    "LAYERED": {
+      "name": "Layered system (hardened RF + auxiliary detector + policy)"
+    }
+  },
+  "adv_training": {
+    "clean": 3123,
+    "adversarial": 1631,
+    "total": 4754,
+    "eps": 0.5
+  },
+  "thresholds": {
+    "squeeze_tau": 0.14,
+    "anomaly": 0.5808238142768041,
+    "disagreement": 0.20044409888841994,
+    "block": 0.5,
+    "defer_low": 0.3
+  },
+  "clean": {
+    "RF": {
+      "tn": 490,
+      "fp": 8,
+      "fn": 8,
+      "tp": 536,
+      "accuracy": 0.9846449136276392,
+      "precision": 0.9852941176470589,
+      "recall": 0.9852941176470589,
+      "f1": 0.9852941176470589,
+      "fpr": 0.01606425702811245,
+      "fnr": 0.014705882352941176,
+      "roc_auc": 0.9987302149775573
+    },
+    "GB": {
+      "tn": 486,
+      "fp": 12,
+      "fn": 11,
+      "tp": 533,
+      "accuracy": 0.9779270633397313,
+      "precision": 0.9779816513761468,
+      "recall": 0.9797794117647058,
+      "f1": 0.9788797061524335,
+      "fpr": 0.024096385542168676,
+      "fnr": 0.02022058823529412,
+      "roc_auc": 0.9979015326009922
+    },
+    "LR": {
+      "tn": 470,
+      "fp": 28,
+      "fn": 26,
+      "tp": 518,
+      "accuracy": 0.9481765834932822,
+      "precision": 0.9487179487179487,
+      "recall": 0.9522058823529411,
+      "f1": 0.9504587155963302,
+      "fpr": 0.05622489959839357,
+      "fnr": 0.04779411764705882,
+      "roc_auc": 0.9852202929364516
+    },
+    "ADV": {
+      "tn": 488,
+      "fp": 10,
+      "fn": 8,
+      "tp": 536,
+      "accuracy": 0.982725527831094,
+      "precision": 0.9816849816849816,
+      "recall": 0.9852941176470589,
+      "f1": 0.98348623853211,
+      "fpr": 0.020080321285140562,
+      "fnr": 0.014705882352941176,
+      "roc_auc": 0.9986047129695251
+    },
+    "ENS": {
+      "tn": 488,
+      "fp": 10,
+      "fn": 12,
+      "tp": 532,
+      "accuracy": 0.9788867562380038,
+      "precision": 0.981549815498155,
+      "recall": 0.9779411764705882,
+      "f1": 0.9797421731123388,
+      "fpr": 0.020080321285140562,
+      "fnr": 0.022058823529411766,
+      "roc_auc": 0.998065792582093
+    },
+    "SQ": {
+      "tn": 470,
+      "fp": 28,
+      "fn": 7,
+      "tp": 537,
+      "accuracy": 0.9664107485604606,
+      "precision": 0.9504424778761061,
+      "recall": 0.9871323529411765,
+      "f1": 0.9684400360685302,
+      "fpr": 0.05622489959839357,
+      "fnr": 0.012867647058823529,
+      "roc_auc": null
+    },
+    "LAYERED": {
+      "decisions": {
+        "benign": {
+          "ALLOW": 430,
+          "DEFER": 58,
+          "BLOCK": 10
+        },
+        "malware": {
+          "ALLOW": 2,
+          "DEFER": 6,
+          "BLOCK": 536
+        }
+      },
+      "benign_allowed": 0.8634538152610441,
+      "malware_blocked": 0.9852941176470589,
+      "malware_allowed": 0.003676470588235294
+    }
+  },
+  "latency_ms": {
+    "RF": 0.07295416698656768,
+    "GB": 0.004343322456812327,
+    "LR": 0.00044270057583358657,
+    "ADV": 0.06482912763916783,
+    "ENS": 0.06681737619963125,
+    "SQ": 0.19220893666026084,
+    "LAYERED": 0.36650892514393363
+  },
+  "timings": {
+    "base_models_s": 2.4489469099999894,
+    "surrogate_s": 0.40397198899998443,
+    "adversarial_training_s": 1.3585638370000197
+  },
+  "surrogate_accuracy": 0.9731285988483686,
+  "features": [
+    {
+      "name": "NumberOfSections",
+      "label": "Number of sections",
+      "kind": "int",
+      "attack": "inc",
+      "desc": "FILE_HEADER.NumberOfSections",
+      "stat": "median",
+      "benign": 5.0,
+      "malware": 4.0,
+      "imp": 1.4903370368497924
+    },
+    {
+      "name": "MajorLinkerVersion",
+      "label": "Linker major version",
+      "kind": "int",
+      "attack": "lock",
+      "desc": "OPTIONAL_HEADER.MajorLinkerVersion",
+      "stat": "median",
+      "benign": 9.0,
+      "malware": 7.0,
+      "imp": 2.7588782154102818
+    },
+    {
+      "name": "SizeOfCode",
+      "label": "Size of code",
+      "kind": "size",
+      "attack": "lock",
+      "desc": "OPTIONAL_HEADER.SizeOfCode (bytes)",
+      "stat": "median",
+      "benign": 54272.0,
+      "malware": 32256.0,
+      "imp": 1.9739202542011103
+    },
+    {
+      "name": "SizeOfInitializedData",
+      "label": "Size of initialised data",
+      "kind": "size",
+      "attack": "inc",
+      "desc": "OPTIONAL_HEADER.SizeOfInitializedData (bytes)",
+      "stat": "median",
+      "benign": 37888.0,
+      "malware": 69632.0,
+      "imp": 1.558468689108195
+    },
+    {
+      "name": "AddressOfEntryPoint",
+      "label": "Entry point RVA",
+      "kind": "size",
+      "attack": "lock",
+      "desc": "OPTIONAL_HEADER.AddressOfEntryPoint",
+      "stat": "median",
+      "benign": 35188.5,
+      "malware": 13195.0,
+      "imp": 3.7011300205395545
+    },
+    {
+      "name": "MajorOperatingSystemVersion",
+      "label": "Min. OS major version",
+      "kind": "int",
+      "attack": "lock",
+      "desc": "OPTIONAL_HEADER.MajorOperatingSystemVersion",
+      "stat": "median",
+      "benign": 5.0,
+      "malware": 4.0,
+      "imp": 2.1369980301507145
+    },
+    {
+      "name": "MajorSubsystemVersion",
+      "label": "Subsystem major version",
+      "kind": "int",
+      "attack": "lock",
+      "desc": "OPTIONAL_HEADER.MajorSubsystemVersion",
+      "stat": "median",
+      "benign": 5.0,
+      "malware": 4.0,
+      "imp": 2.9766059337998367
+    },
+    {
+      "name": "CheckSum",
+      "label": "Header checksum",
+      "kind": "size",
+      "attack": "free",
+      "desc": "OPTIONAL_HEADER.CheckSum (recomputable by the attacker)",
+      "stat": "median",
+      "benign": 132547.5,
+      "malware": 0.0,
+      "imp": 11.432703860138313
+    },
+    {
+      "name": "Subsystem",
+      "label": "Subsystem (GUI/CUI)",
+      "kind": "int",
+      "attack": "lock",
+      "desc": "OPTIONAL_HEADER.Subsystem",
+      "stat": "median",
+      "benign": 2.0,
+      "malware": 2.0,
+      "imp": 3.39025843890756
+    },
+    {
+      "name": "FH_char0",
+      "label": "Relocations stripped",
+      "kind": "bin",
+      "attack": "lock",
+      "desc": "IMAGE_FILE_RELOCS_STRIPPED flag",
+      "stat": "rate",
+      "benign": 0.11058981233243968,
+      "malware": 0.5959534028203556,
+      "imp": 3.7184255496551306
+    },
+    {
+      "name": "FH_char12",
+      "label": "Is DLL",
+      "kind": "bin",
+      "attack": "lock",
+      "desc": "IMAGE_FILE_DLL flag",
+      "stat": "rate",
+      "benign": 0.5516085790884718,
+      "malware": 0.01900674432863274,
+      "imp": 19.022143710275436
+    },
+    {
+      "name": "OH_DLLchar0",
+      "label": "ASLR (dynamic base)",
+      "kind": "bin",
+      "attack": "lock",
+      "desc": "IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE flag",
+      "stat": "rate",
+      "benign": 0.5958445040214477,
+      "malware": 0.09012875536480687,
+      "imp": 6.901628660286387
+    },
+    {
+      "name": "OH_DLLchar2",
+      "label": "DEP (NX compatible)",
+      "kind": "bin",
+      "attack": "lock",
+      "desc": "IMAGE_DLLCHARACTERISTICS_NX_COMPAT flag",
+      "stat": "rate",
+      "benign": 0.5650134048257373,
+      "malware": 0.05824647455548743,
+      "imp": 10.005361771519617
+    },
+    {
+      "name": "sus_sections",
+      "label": "Non-standard sections",
+      "kind": "int",
+      "attack": "lock",
+      "desc": "Sections whose name is not a standard PE section name",
+      "stat": "median",
+      "benign": 1.0,
+      "malware": 1.0,
+      "imp": 2.3469272990460857
+    },
+    {
+      "name": "non_sus_sections",
+      "label": "Standard sections",
+      "kind": "int",
+      "attack": "inc",
+      "desc": "Distinct standard section names (.text .data .rdata .idata .edata .rsrc .bss .crt .tls)",
+      "stat": "median",
+      "benign": 4.0,
+      "malware": 3.0,
+      "imp": 1.0501369480945841
+    },
+    {
+      "name": "E_text",
+      "label": "Entropy of .text",
+      "kind": "ent",
+      "attack": "lock",
+      "desc": "Shannon entropy of the .text section",
+      "stat": "median",
+      "benign": 6.265919968059682,
+      "malware": 5.805180900408447,
+      "imp": 2.3672536959256556
+    },
+    {
+      "name": "E_data",
+      "label": "Entropy of .data",
+      "kind": "ent",
+      "attack": "free",
+      "desc": "Shannon entropy of the .data section",
+      "stat": "median",
+      "benign": 2.085829794341917,
+      "malware": 1.0144140674709166,
+      "imp": 3.5706715522769876
+    },
+    {
+      "name": "E_file",
+      "label": "File entropy",
+      "kind": "ent",
+      "attack": "free",
+      "desc": "Shannon entropy of the whole file",
+      "stat": "median",
+      "benign": 6.218002317607026,
+      "malware": 6.997809837363985,
+      "imp": 8.56333271528236
+    },
+    {
+      "name": "filesize",
+      "label": "File size",
+      "kind": "size",
+      "attack": "inc",
+      "desc": "File size in bytes",
+      "stat": "median",
+      "benign": 135688.0,
+      "malware": 118272.0,
+      "imp": 5.45581966614593
+    },
+    {
+      "name": "fileinfo",
+      "label": "Has version info",
+      "kind": "bin",
+      "attack": "inc",
+      "desc": "Version-information resource present (FileVersion, ProductVersion, ProductName, CompanyName)",
+      "stat": "rate",
+      "benign": 0.7949061662198391,
+      "malware": 0.29429797670141017,
+      "imp": 5.578997952386476
+    }
+  ],
+  "attack_meta": {
+    "FGSM": {
+      "label": "FGSM",
+      "access": "Gray-box (transfer)",
+      "space": "Feature",
+      "refs": "[1] [8]"
+    },
+    "PGD": {
+      "label": "PGD-40",
+      "access": "Gray-box (transfer)",
+      "space": "Feature",
+      "refs": "[2] [8]"
+    },
+    "Mimicry": {
+      "label": "Mimicry",
+      "access": "Black-box (0 queries)",
+      "space": "Feature",
+      "refs": "[3] [4]"
+    },
+    "GAMMA": {
+      "label": "GAMMA-style",
+      "access": "Black-box (queries)",
+      "space": "Feature (constrained)",
+      "refs": "[5] [6]"
+    }
+  },
+  "attacks": {
+    "FGSM": {
+      "key": "FGSM",
+      "n": 513,
+      "evaded": {
+        "RF": 7,
+        "GB": 4,
+        "LR": 16,
+        "ADV": 0,
+        "ENS": 2,
+        "SQ": 6,
+        "LAYERED": 0
+      },
+      "seconds": {
+        "generation": 0.005
+      },
+      "queries": 0,
+      "valid": true,
+      "params": {
+        "eps": 0.3,
+        "norm": "Linf",
+        "steps": 1
+      },
+      "perturbation": {
+        "mean_features_changed": 4.828460038986354,
+        "mean_l1": 1.4279869147601343,
+        "max_linf": 0.3000000005988114
+      },
+      "sample_delta": {
+        "NumberOfSections": 0.0,
+        "MajorLinkerVersion": 0.0,
+        "SizeOfCode": 0.0,
+        "SizeOfInitializedData": 0.0,
+        "AddressOfEntryPoint": 0.0,
+        "MajorOperatingSystemVersion": 0.0,
+        "MajorSubsystemVersion": 0.0,
+        "CheckSum": 0.0,
+        "Subsystem": 0.0,
+        "FH_char0": 0.0,
+        "FH_char12": 0.0,
+        "OH_DLLchar0": 0.0,
+        "OH_DLLchar2": 0.0,
+        "sus_sections": 0.0,
+        "non_sus_sections": 0.0,
+        "E_text": 0.3,
+        "E_data": 0.0,
+        "E_file": -0.3,
+        "filesize": 0.3,
+        "fileinfo": 0.0
+      },
+      "layered_decisions": {
+        "ALLOW": 0,
+        "DEFER": 0,
+        "BLOCK": 513
+      }
+    },
+    "PGD": {
+      "key": "PGD",
+      "n": 513,
+      "evaded": {
+        "RF": 15,
+        "GB": 17,
+        "LR": 34,
+        "ADV": 1,
+        "ENS": 7,
+        "SQ": 13,
+        "LAYERED": 0
+      },
+      "seconds": {
+        "generation": 0.043
+      },
+      "queries": 0,
+      "valid": true,
+      "params": {
+        "eps": 0.5,
+        "norm": "Linf",
+        "steps": 40,
+        "step": 0.05,
+        "random_start": true
+      },
+      "perturbation": {
+        "mean_features_changed": 5.984405458089668,
+        "mean_l1": 2.6847080609052303,
+        "max_linf": 0.5000000009716221
+      },
+      "sample_delta": {
+        "NumberOfSections": 0.0,
+        "MajorLinkerVersion": 0.343,
+        "SizeOfCode": -0.15,
+        "SizeOfInitializedData": -0.403,
+        "AddressOfEntryPoint": 0.5,
+        "MajorOperatingSystemVersion": 0.0,
+        "MajorSubsystemVersion": 0.0,
+        "CheckSum": 0.0,
+        "Subsystem": 0.0,
+        "FH_char0": 0.0,
+        "FH_char12": 0.0,
+        "OH_DLLchar0": 0.0,
+        "OH_DLLchar2": 0.0,
+        "sus_sections": 0.0,
+        "non_sus_sections": 0.0,
+        "E_text": 0.5,
+        "E_data": 0.0,
+        "E_file": -0.5,
+        "filesize": 0.0,
+        "fileinfo": 0.0
+      },
+      "layered_decisions": {
+        "ALLOW": 0,
+        "DEFER": 1,
+        "BLOCK": 512
+      }
+    },
+    "Mimicry": {
+      "key": "Mimicry",
+      "n": 513,
+      "evaded": {
+        "RF": 43,
+        "GB": 46,
+        "LR": 3,
+        "ADV": 3,
+        "ENS": 42,
+        "SQ": 13,
+        "LAYERED": 1
+      },
+      "seconds": {
+        "generation": 0.002
+      },
+      "queries": 0,
+      "valid": true,
+      "params": {
+        "alpha": 0.55
+      },
+      "perturbation": {
+        "mean_features_changed": 10.335282651072125,
+        "mean_l1": 4.912373130942298,
+        "max_linf": 5.83267736300127
+      },
+      "sample_delta": {
+        "NumberOfSections": 0.0,
+        "MajorLinkerVersion": 0.343,
+        "SizeOfCode": -0.033,
+        "SizeOfInitializedData": -0.155,
+        "AddressOfEntryPoint": -0.027,
+        "MajorOperatingSystemVersion": 0.0,
+        "MajorSubsystemVersion": 0.0,
+        "CheckSum": 1.028,
+        "Subsystem": 0.0,
+        "FH_char0": 0.0,
+        "FH_char12": 0.0,
+        "OH_DLLchar0": 0.0,
+        "OH_DLLchar2": 0.0,
+        "sus_sections": 0.0,
+        "non_sus_sections": 0.0,
+        "E_text": 0.423,
+        "E_data": 0.463,
+        "E_file": 0.183,
+        "filesize": 0.155,
+        "fileinfo": 0.0
+      },
+      "layered_decisions": {
+        "ALLOW": 1,
+        "DEFER": 2,
+        "BLOCK": 510
+      }
+    },
+    "GAMMA": {
+      "key": "GAMMA",
+      "n": 513,
+      "evaded": {
+        "RF": 181,
+        "GB": 137,
+        "LR": 427,
+        "ADV": 70,
+        "ENS": 309,
+        "SQ": 137,
+        "LAYERED": 0
+      },
+      "seconds": {
+        "RF": 3.55,
+        "GB": 1.21,
+        "LR": 0.64,
+        "ADV": 3.66,
+        "ENS": 4.14,
+        "SQ": 10.44,
+        "LAYERED": 18.08
+      },
+      "queries": 720,
+      "curve": {
+        "RF": [
+          0.8563157894736841,
+          0.8379727095516569,
+          0.8185185185185185,
+          0.7992690058479531,
+          0.7826218323586744,
+          0.7687329434697856,
+          0.7550389863547758,
+          0.7426413255360624,
+          0.7313742690058479,
+          0.7221929824561404,
+          0.712729044834308,
+          0.7044834307992203,
+          0.6967933723196881,
+          0.6881286549707603,
+          0.6809356725146198,
+          0.6739961013645224,
+          0.6683333333333332,
+          0.6618518518518518,
+          0.6557797270955165,
+          0.6494931773879142,
+          0.6440253411306043,
+          0.640029239766082,
+          0.6354873294346979,
+          0.6308771929824561,
+          0.625925925925926,
+          0.6215984405458089,
+          0.6168810916179337,
+          0.6132651072124756,
+          0.6103411306042885,
+          0.6049902534113061
+        ],
+        "ADV": [
+          0.9428557504873293,
+          0.9368128654970761,
+          0.9309746588693957,
+          0.9257407407407406,
+          0.9207407407407407,
+          0.9133625730994153,
+          0.9076803118908382,
+          0.9007699805068227,
+          0.8937037037037038,
+          0.8874463937621833,
+          0.88135477582846,
+          0.8754385964912281,
+          0.86911306042885,
+          0.8630409356725146,
+          0.8577485380116958,
+          0.852514619883041,
+          0.847729044834308,
+          0.8430799220272904,
+          0.8383430799220274,
+          0.8336939571150097,
+          0.8287524366471736,
+          0.8251754385964912,
+          0.8209649122807017,
+          0.816812865497076,
+          0.8126900584795321,
+          0.8094834307992202,
+          0.8056335282651071,
+          0.8023489278752437,
+          0.7984892787524367,
+          0.795253411306043
+        ]
+      },
+      "violations": {
+        "RF": {
+          "locked_changed": 0,
+          "decreased_inc": 0
+        },
+        "GB": {
+          "locked_changed": 0,
+          "decreased_inc": 0
+        },
+        "LR": {
+          "locked_changed": 0,
+          "decreased_inc": 0
+        },
+        "ADV": {
+          "locked_changed": 0,
+          "decreased_inc": 0
+        },
+        "ENS": {
+          "locked_changed": 0,
+          "decreased_inc": 0
+        },
+        "SQ": {
+          "locked_changed": 0,
+          "decreased_inc": 0
+        },
+        "LAYERED": {
+          "locked_changed": 0,
+          "decreased_inc": 0
+        }
+      },
+      "valid": true,
+      "params": {
+        "population": 24,
+        "generations": 30,
+        "lam": 0.01,
+        "modifiable": [
+          "NumberOfSections",
+          "SizeOfInitializedData",
+          "CheckSum",
+          "non_sus_sections",
+          "E_data",
+          "E_file",
+          "filesize",
+          "fileinfo"
+        ],
+        "increase_only": [
+          "NumberOfSections",
+          "SizeOfInitializedData",
+          "non_sus_sections",
+          "filesize",
+          "fileinfo"
+        ]
+      },
+      "perturbation": {
+        "mean_features_changed": 4.69785575048733,
+        "mean_l1": 2.7558589807226834,
+        "max_linf": 2.4650249970654423
+      },
+      "sample_delta": {
+        "NumberOfSections": 0.0,
+        "MajorLinkerVersion": 0.0,
+        "SizeOfCode": 0.0,
+        "SizeOfInitializedData": 1.122,
+        "AddressOfEntryPoint": 0.0,
+        "MajorOperatingSystemVersion": 0.0,
+        "MajorSubsystemVersion": 0.0,
+        "CheckSum": 1.452,
+        "Subsystem": 0.0,
+        "FH_char0": 0.0,
+        "FH_char12": 0.0,
+        "OH_DLLchar0": 0.0,
+        "OH_DLLchar2": 0.0,
+        "sus_sections": 0.0,
+        "non_sus_sections": 0.887,
+        "E_text": 0.0,
+        "E_data": 0.559,
+        "E_file": -0.205,
+        "filesize": 0.035,
+        "fileinfo": 0.0
+      },
+      "layered_decisions": {
+        "ALLOW": 0,
+        "DEFER": 46,
+        "BLOCK": 467
+      }
+    }
+  },
+  "sweep": {
+    "eps": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0
+    ],
+    "evaded": {
+      "RF": [
+        0,
+        0,
+        1,
+        6,
+        8,
+        15,
+        19,
+        31,
+        39,
+        64,
+        77
+      ],
+      "GB": [
+        0,
+        0,
+        2,
+        3,
+        7,
+        17,
+        50,
+        63,
+        66,
+        59,
+        65
+      ],
+      "LR": [
+        0,
+        4,
+        4,
+        17,
+        19,
+        34,
+        91,
+        109,
+        114,
+        145,
+        250
+      ],
+      "ADV": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2
+      ]
+    }
+  },
+  "stress": {
+    "queries": 2880,
+    "evaded": {
+      "ADV": 130,
+      "LAYERED": 4
+    },
+    "decisions": {
+      "ADV": {
+        "ALLOW": 30,
+        "DEFER": 100,
+        "BLOCK": 383
+      },
+      "LAYERED": {
+        "ALLOW": 4,
+        "DEFER": 45,
+        "BLOCK": 464
+      }
+    }
+  },
+  "checks": [
+    [
+      "Train + val + test = dataset rows",
+      true,
+      "3123 + 1042 + 1042 = 5207"
+    ],
+    [
+      "No identical sample in both train and test",
+      true,
+      "0 overlapping rows"
+    ],
+    [
+      "Every confusion matrix covers the full test set",
+      true,
+      "test = 1042"
+    ],
+    [
+      "Attack set = test malware detected by every target",
+      true,
+      "513 of 544 test malware"
+    ],
+    [
+      "Every evasion count is an integer in 0..attack set",
+      true,
+      "28 counts"
+    ],
+    [
+      "FGSM / PGD stay within their L-inf budget (all samples)",
+      true,
+      "max |\u03b4| FGSM 0.300 \u2264 0.3, PGD 0.500 \u2264 0.5"
+    ],
+    [
+      "GAMMA-style never edits locked features or decreases additive ones",
+      true,
+      "checked against 7 targets, all samples"
+    ],
+    [
+      "All adversarial vectors are valid (in range, integral)",
+      true,
+      "range from training data; flags/counts/sizes integral"
+    ],
+    [
+      "Feature importances sum to 100%",
+      true,
+      "100.0%"
+    ]
+  ]
+}

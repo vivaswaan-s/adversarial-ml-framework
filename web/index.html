@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adversarial ML Framework — Live System</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080c14;--bg2:#0d1220;--bg3:#121827;--bg4:#1a2235;
+  --border:#1e2d45;--border2:#263352;
+  --cyan:#00c8e8;--cyan2:#0099bb;
+  --white:#ddeeff;--gray:#6888aa;--gray2:#4a6080;
+  --red:#e03050;--green:#22c55e;--orange:#f59e0b;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--white);min-height:100vh}
+::-webkit-scrollbar{width:4px;background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.shell{display:flex;min-height:100vh}
+.sidebar{width:210px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:99}
+.main{margin-left:210px;flex:1;display:flex;flex-direction:column;min-width:0}
+
+.sb-head{padding:18px 16px 14px;border-bottom:1px solid var(--border)}
+.sb-logo{font-size:.78rem;font-weight:700;color:var(--white);line-height:1.5}
+.sb-sub{font-size:.62rem;color:var(--gray);margin-top:3px}
+.sb-badge{display:inline-block;margin-top:7px;background:var(--cyan);color:#000;font-size:.6rem;font-weight:800;padding:2px 8px;border-radius:3px;letter-spacing:.04em}
+.sb-section{padding:12px 14px 4px;font-size:.58rem;color:var(--gray2);text-transform:uppercase;letter-spacing:.12em}
+.nav{display:flex;align-items:center;gap:9px;padding:8px 16px;font-size:.8rem;color:var(--gray);cursor:pointer;border-left:2px solid transparent;transition:all .15s;user-select:none}
+.nav:hover{color:var(--white);background:rgba(0,200,232,.05)}
+.nav.on{color:var(--cyan);border-left-color:var(--cyan);background:rgba(0,200,232,.07)}
+.nav-ic{width:16px;text-align:center;font-size:.9rem}
+.sb-foot{margin-top:auto;padding:12px 16px;border-top:1px solid var(--border);font-size:.62rem;color:var(--gray);line-height:1.8}
+.pulse{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:5px;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);height:48px;display:flex;align-items:center;padding:0 24px;gap:12px;position:sticky;top:0;z-index:50;flex-shrink:0}
+.tb-title{font-size:.88rem;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-title span{color:var(--cyan)}
+.tb-chip{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:3px 10px;font-size:.65rem;color:var(--gray);white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.tb-toggle{display:flex;align-items:center;gap:6px;font-size:.7rem;color:var(--gray);cursor:pointer;user-select:none;white-space:nowrap}
+.tb-toggle input{accent-color:var(--cyan);cursor:pointer}
+
+.page{display:none;padding:20px 24px;flex:1}
+.page.on{display:block}
+
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px 16px}
+.kpi-l{font-size:.6rem;color:var(--gray);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px}
+.kpi-v{font-size:1.8rem;font-weight:700;color:var(--cyan);line-height:1}
+.kpi-s{font-size:.65rem;color:var(--gray);margin-top:5px}
+
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:18px;margin-bottom:14px}
+.card-t{font-size:.62rem;color:var(--gray);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.note{font-size:.66rem;color:var(--gray);margin-top:10px;line-height:1.7}
+
+.pipe{display:flex;align-items:center;gap:0;padding:6px 0;overflow-x:auto}
+.pbox{flex:1;min-width:110px;padding:12px 8px;text-align:center;border-radius:7px}
+.pbox-t{font-size:.78rem;font-weight:700;margin-bottom:3px}
+.pbox-s{font-size:.63rem;color:var(--gray);line-height:1.4}
+.parr{color:var(--border2);font-size:1.2rem;padding:0 4px;flex-shrink:0}
+
+.bar-wrap{background:var(--bg4);border-radius:3px;height:8px;overflow:hidden;margin:4px 0}
+.bar{height:100%;border-radius:3px;transition:width .9s cubic-bezier(.4,0,.2,1)}
+.b-cyan  {background:linear-gradient(90deg,var(--cyan2),var(--cyan))}
+.b-red   {background:linear-gradient(90deg,#7a0020,var(--red))}
+.b-green {background:linear-gradient(90deg,#064020,var(--green))}
+.b-orange{background:linear-gradient(90deg,#7a4000,var(--orange))}
+.bar-row{margin-bottom:11px}
+.bar-row-top{display:flex;justify-content:space-between;gap:10px;font-size:.76rem;margin-bottom:4px}
+.bar-row-lbl{color:var(--gray)}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:6px;border:none;font-size:.78rem;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-sm{padding:5px 12px;font-size:.7rem}
+.btn-cyan {background:var(--cyan);color:#000}
+.btn-cyan:hover:not(:disabled){background:#00aac8}
+.btn-red  {background:var(--red);color:#fff}
+.btn-red:hover:not(:disabled){filter:brightness(1.2)}
+.btn-green{background:var(--green);color:#000}
+.btn-green:hover:not(:disabled){filter:brightness(1.1)}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--white)}
+.btn-ghost:hover:not(:disabled){border-color:var(--cyan);color:var(--cyan)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+
+.term{background:#050a10;border:1px solid var(--border);border-radius:7px;padding:12px 14px;font-family:'Cascadia Code','Fira Code',Consolas,monospace;font-size:.73rem;line-height:1.8;min-height:90px;max-height:220px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+.term::-webkit-scrollbar{width:3px}.term::-webkit-scrollbar-thumb{background:var(--border2)}
+.ok{color:#22c55e}.warn{color:#f59e0b}.err{color:#e03050}.info{color:#60a5fa}.dim{color:#4a6080}.hi{color:var(--cyan)}
+
+table{width:100%;border-collapse:collapse;font-size:.78rem}
+th{background:var(--bg2);color:var(--cyan);padding:8px 10px;text-align:left;font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid var(--bg4)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.015)}
+.cr{color:var(--red);font-weight:600}.cg{color:var(--green);font-weight:600}
+.co{color:var(--orange);font-weight:600}.cb{color:var(--cyan);font-weight:600}
+.cgr{color:var(--gray)}
+.best{text-decoration:underline;text-underline-offset:3px}
+
+.cm{display:inline-grid;grid-template-columns:80px 1fr 1fr;gap:3px;font-size:.75rem}
+.cmh{display:flex;align-items:center;justify-content:center;color:var(--gray);font-size:.65rem;font-weight:600;padding:4px}
+.cmc{padding:12px 8px;text-align:center;border-radius:5px;font-weight:700;font-size:1rem;min-width:90px}
+.cmc sub{display:block;font-size:.6rem;font-weight:400;opacity:.7;margin-top:2px}
+.tn{background:#0a1a35;color:#90c8f8}.tp{background:#052515;color:#86efac}
+.fp{background:#1e1000;color:#fcd34d}.fn{background:#200008;color:#fca5a5}
+.metrics{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:.7rem;color:var(--gray)}
+.metrics b{color:var(--white);font-weight:600}
+
+.tag{display:inline-block;font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:3px;text-transform:uppercase;letter-spacing:.04em}
+.twb{background:#0a1a35;color:#90c8f8}.tbb{background:#1a1000;color:#fcd34d}
+.tfs{background:#0a2010;color:#86efac}.tps{background:#200010;color:#fca5a5}
+
+.dg{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px}
+.dc{background:var(--bg4);border-radius:5px;padding:7px 9px;border:1px solid transparent}
+.dc.on{border-color:var(--border2)}
+.dc-n{font-size:.62rem;color:var(--gray);margin-bottom:3px}
+.dc-v{font-size:.8rem;font-weight:600}
+
+.fi{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:.72rem}
+.fi-l{width:125px;color:var(--gray);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi-t{flex:1;background:var(--bg4);border-radius:2px;height:7px}
+.fi-b{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--cyan2),var(--cyan))}
+.fi-v{width:40px;font-size:.68rem;color:var(--white)}
+
+.chart{width:100%;height:auto;display:block}
+.lg{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:.66rem;color:var(--gray)}
+.lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.ph{font-size:.72rem;color:var(--gray);padding:34px 12px;text-align:center;line-height:1.7}
+.refs div{font-size:.74rem;line-height:1.65;margin-bottom:8px;color:var(--white)}
+.refs b{color:var(--cyan);margin-right:4px}
+
+.hidden{display:none!important}
+
+@media (max-width:1150px){
+  .kpi-row{grid-template-columns:repeat(3,1fr)}
+  .dg{grid-template-columns:repeat(4,1fr)}
+  .g3{grid-template-columns:1fr}
+}
+/* ── additions for the live (API-driven) version ── */
+.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--border2);border-top-color:var(--cyan);border-radius:50%;animation:rot .8s linear infinite;vertical-align:-1px}
+@keyframes rot{to{transform:rotate(360deg)}}
+.pb-ind{height:4px;background:var(--bg4);overflow:hidden;border-radius:3px;margin:6px 0 4px;position:relative}
+.pb-ind::after{content:'';position:absolute;left:-30%;width:30%;height:100%;background:linear-gradient(90deg,var(--cyan2),var(--cyan));animation:slide 1.1s ease-in-out infinite}
+@keyframes slide{to{left:100%}}
+.ctl{display:flex;align-items:center;gap:10px;font-size:.72rem;color:var(--gray);margin-bottom:12px;flex-wrap:wrap}
+.ctl input[type=range]{accent-color:var(--cyan);width:180px}
+.ctl b{color:var(--white);min-width:34px;display:inline-block}
+.dec{display:inline-block;font-size:1.6rem;font-weight:800;padding:6px 18px;border-radius:6px;letter-spacing:.06em}
+.dec-ALLOW{background:#052515;color:#86efac;border:1px solid #166534}
+.dec-DEFER{background:#1e1000;color:#fcd34d;border:1px solid #92400e}
+.dec-BLOCK{background:#200008;color:#fca5a5;border:1px solid #991b1b}
+.drop{border:1px dashed var(--border2);border-radius:8px;padding:26px;text-align:center;color:var(--gray);font-size:.78rem;cursor:pointer;transition:all .15s}
+.drop:hover,.drop.over{border-color:var(--cyan);color:var(--cyan);background:rgba(0,200,232,.04)}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font-size:.74rem}
+.kv div:nth-child(odd){color:var(--gray)}
+.mono{font-family:Consolas,'Cascadia Code',monospace;font-size:.7rem;word-break:break-all}
+.banner{background:#1e1000;border:1px solid #92400e;color:#fcd34d;border-radius:6px;padding:10px 14px;font-size:.74rem;margin-bottom:14px;display:none}
+.small{font-size:.66rem;color:var(--gray)}
+.pill{display:inline-block;font-size:.62rem;padding:1px 7px;border-radius:9px;margin-left:6px}
+.p-on{background:#200008;color:#fca5a5}.p-off{background:#0a1a35;color:#90c8f8}
+.c-lock{color:var(--gray)}.c-inc{color:var(--orange)}.c-free{color:var(--cyan)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-head">
+    <div class="sb-logo">Adversarial Attack &amp;<br>Defense Framework</div>
+    <div class="sb-sub">Adversarial ML Research · BCY705</div>
+    <span class="sb-badge">PHASE 2 · LIVE SYSTEM</span>
+  </div>
+  <div class="sb-section">Menu</div>
+  <div class="nav on" onclick="go('overview',this)"><span class="nav-ic">■</span>Overview</div>
+  <div class="nav"    onclick="go('dataset',this)"><span class="nav-ic">■</span>Dataset</div>
+  <div class="nav"    onclick="go('scan',this)"><span class="nav-ic">■</span>Scan a File</div>
+  <div class="nav"    onclick="go('attacks',this)"><span class="nav-ic">■</span>Attack Simulator</div>
+  <div class="nav"    onclick="go('defense',this)"><span class="nav-ic">■</span>Defense Tester</div>
+  <div class="nav"    onclick="go('analysis',this)"><span class="nav-ic">■</span>Analysis</div>
+  <div class="nav"    onclick="go('refs',this)"><span class="nav-ic">■</span>Sources</div>
+  <div class="sb-foot">
+    <div><span class="pulse" id="sb-pulse" style="background:var(--orange)"></span><span id="sb-src">Connecting to API…</span></div>
+    <div id="sb-ds">—</div>
+    <div id="sb-chk">—</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+<div class="topbar">
+  <div class="tb-title">Adversarial ML Framework — <span>Malware Classification</span></div>
+  <span class="tb-chip" id="tb-src">—</span>
+</div>
+
+<div style="padding:14px 24px 0"><div class="banner" id="api-banner"></div></div>
+
+<!-- ── OVERVIEW ── -->
+<div class="page on" id="pg-overview">
+  <div class="kpi-row" id="kpis"></div>
+
+  <div class="card">
+    <div class="card-t">System Architecture — Layered Attack-Defend Loop</div>
+    <div class="pipe">
+      <div class="pbox" style="background:#0a1525;border:1px solid var(--cyan2)">
+        <div class="pbox-t" style="color:var(--cyan)">REPRESENTATION</div>
+        <div class="pbox-s">PE file → 20 static<br>header features</div>
+      </div>
+      <div class="parr">→</div>
+      <div class="pbox" style="background:#160510;border:1px solid #7a0020">
+        <div class="pbox-t" style="color:var(--red)">ATTACK</div>
+        <div class="pbox-s">FGSM · PGD-40<br>Mimicry · GAMMA-style</div>
+      </div>
+      <div class="parr">→</div>
+      <div class="pbox" style="background:#140e00;border:1px solid #7a5000">
+        <div class="pbox-t" style="color:var(--orange)">VETTING</div>
+        <div class="pbox-s">Misclassification<br>+ validity/constraints</div>
+      </div>
+      <div class="parr">→</div>
+      <div class="pbox" style="background:#041208;border:1px solid #064020">
+        <div class="pbox-t" style="color:var(--green)">BASE DETECTION</div>
+        <div class="pbox-s">Adv. training · Ensemble<br>Feature squeezing</div>
+      </div>
+      <div class="parr">→</div>
+      <div class="pbox" style="background:#0d0a20;border:1px solid #4c3a99">
+        <div class="pbox-t" style="color:#a78bfa">AUX + POLICY</div>
+        <div class="pbox-s">Anomaly · disagreement<br>Allow / Defer / Block</div>
+      </div>
+      <div class="parr">→</div>
+      <div class="pbox" style="background:#0a1525;border:1px solid var(--cyan2)">
+        <div class="pbox-t" style="color:var(--cyan)">EVALUATION</div>
+        <div class="pbox-s">Robustness metrics<br>+ feedback</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-t" id="ov-acc-t">Clean Accuracy — held-out test set</div>
+      <div id="ov-acc"></div>
+    </div>
+    <div class="card">
+      <div class="card-t" id="ov-atk-t">Attack Evasion Rates — Random Forest, No Defense</div>
+      <div id="ov-atk"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── DATASET ── -->
+<div class="page" id="pg-dataset">
+  <div class="card">
+    <div class="card-t">Dataset</div>
+    <div class="kv" id="ds-info"></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-t">Feature Distribution — Benign vs Malware (training set: median, or % of files for flags)</div>
+      <table>
+        <thead><tr><th>Feature</th><th>Benign</th><th>Malware</th><th>Δ</th><th>Attack rule</th></tr></thead>
+        <tbody id="ds-body"></tbody>
+      </table>
+      <div class="note"><span class="cr">Red</span> = higher in malware, <span class="cg">green</span> = higher in benign (relative difference &gt; 15%).
+        Attack rule (GAMMA-style): <span class="c-lock">lock</span> = never modified, <span class="c-inc">increase</span> = content may only be added, <span class="c-free">free</span> = may move within its valid range.</div>
+    </div>
+    <div class="card">
+      <div class="card-t" id="fi-t">Feature Importance — Random Forest</div>
+      <div id="ds-fi"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── SCAN ── -->
+<div class="page" id="pg-scan">
+  <div class="card">
+    <div class="card-t">Scan a Windows PE file — full pipeline (Algorithm 1)</div>
+    <div class="drop" id="drop">Drop an .exe / .dll here or click to choose a file<br><span class="small">The file is parsed with pefile only. It is never executed or modified. Max 50 MB.</span></div>
+    <input type="file" id="scan-in" hidden>
+    <div class="term" id="scan-log" style="margin-top:12px;min-height:60px"><span class="dim">[system] Waiting for a file.</span></div>
+  </div>
+  <div id="scan-res" class="hidden">
+    <div class="g2" style="margin-bottom:14px">
+      <div class="card" style="margin:0">
+        <div class="card-t">Decision</div>
+        <div id="scan-dec"></div>
+        <div class="note" id="scan-why"></div>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="card-t">P(malware) by model</div>
+        <div id="scan-p"></div>
+      </div>
+    </div>
+    <div class="g2" style="margin-bottom:14px">
+      <div class="card" style="margin:0">
+        <div class="card-t">Auxiliary detector signals</div>
+        <table><thead><tr><th>Signal</th><th>Score</th><th>Threshold</th><th>Fired</th></tr></thead><tbody id="scan-aux"></tbody></table>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="card-t">File</div>
+        <div class="kv" id="scan-meta"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-t">Extracted features</div>
+      <div class="dg" id="scan-feats"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ATTACKS ── -->
+<div class="page" id="pg-attacks">
+  <div class="card">
+    <div class="card-t" id="atk-sub">Attack Simulator</div>
+    <div class="ctl">ε for FGSM / PGD (L∞, standardised units):
+      <input type="range" id="eps" min="0" max="1" step="0.05" value="0.5"><b id="eps-v">0.50</b>
+      <span class="small">GAMMA-style and Mimicry ignore ε (constrained black-box / fixed blend).</span></div>
+    <div class="btns" id="atk-btns"></div>
+    <div class="term" id="atk-log"><span class="dim">[system] Select an attack. It runs live on the server against the trained models.</span></div>
+  </div>
+
+  <div id="atk-res" class="hidden">
+    <div class="g3" style="margin-bottom:14px">
+      <div class="card" style="margin:0">
+        <div class="card-t">Evasion — Base Random Forest</div>
+        <div id="atk-rv-base" style="font-size:2.2rem;font-weight:700;color:var(--red);margin:6px 0">—</div>
+        <div class="bar-wrap"><div class="bar b-red" id="atk-bar-base" style="width:0"></div></div>
+        <div id="atk-sub-base" style="font-size:.7rem;color:var(--gray);margin-top:5px">—</div>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="card-t">Evasion — Adversarially Trained RF</div>
+        <div id="atk-rv-adv" style="font-size:2.2rem;font-weight:700;color:var(--green);margin:6px 0">—</div>
+        <div class="bar-wrap"><div class="bar b-green" id="atk-bar-adv" style="width:0"></div></div>
+        <div id="atk-sub-adv" style="font-size:.7rem;color:var(--gray);margin-top:5px">—</div>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="card-t">Per-Model Evasion (no defense)</div>
+        <div id="atk-per"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-t" id="atk-dtitle">Feature Perturbation — Sample #1</div>
+      <div class="dg" id="atk-deltas"></div>
+      <div class="note" id="atk-stats"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── DEFENSE ── -->
+<div class="page" id="pg-defense">
+  <div class="card">
+    <div class="card-t">Defense Mechanism Tester — every attack is re-run live against the selected defense</div>
+    <div class="btns">
+      <button class="btn btn-green" onclick="def_('ADV')">Adversarial Training</button>
+      <button class="btn btn-cyan"  onclick="def_('ENS')">Ensemble (RF+GB+LR)</button>
+      <button class="btn btn-ghost" onclick="def_('SQ')">Feature Squeezing</button>
+      <button class="btn btn-ghost" style="border-color:#4c3a99" onclick="def_('LAYERED')">Layered System (Ch. 4)</button>
+    </div>
+    <div class="term" id="def-log"><span class="dim">[system] Select a defense.</span></div>
+  </div>
+  <div id="def-res" class="hidden">
+    <div class="card">
+      <div class="card-t" id="def-ttl">Defense Results</div>
+      <div id="def-clean" style="font-size:.75rem;color:var(--gray);margin-bottom:10px"></div>
+      <table>
+        <thead><tr><th>Attack</th><th>Samples</th><th>Evaded</th><th>Evasion Rate</th><th>No Defense (RF)</th><th>Change</th></tr></thead>
+        <tbody id="def-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ── ANALYSIS ── -->
+<div class="page" id="pg-analysis">
+  <div class="g2" style="margin-bottom:14px">
+    <div class="card" style="margin:0">
+      <div class="card-t" id="cm-rf-t">Confusion Matrix — Base Random Forest</div>
+      <div id="cm-rf"></div>
+    </div>
+    <div class="card" style="margin:0">
+      <div class="card-t" id="cm-adv-t">Confusion Matrix — Adversarially Trained RF</div>
+      <div id="cm-adv"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-t">Clean Performance — all models and defenses (test set)</div>
+    <table><thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>FPR</th><th>FNR</th><th>ROC-AUC</th><th>Latency / sample</th></tr></thead><tbody id="clean-body"></tbody></table>
+  </div>
+
+  <div class="card">
+    <div class="card-t">Full Attack × Defense Benchmark</div>
+    <div class="btns"><button class="btn btn-cyan" onclick="bench()" id="bench-btn">▶ Re-run Full Benchmark Live</button><span class="small" id="bench-note" style="align-self:center"></span></div>
+    <div id="bench-log-wrap"></div>
+    <table>
+      <thead><tr><th>Attack</th><th>Access</th><th>RF</th><th>GB</th><th>LR</th><th>Adv. Training</th><th>Ensemble</th><th>Feat. Squeezing</th><th>Layered</th></tr></thead>
+      <tbody id="bench-body"></tbody>
+    </table>
+    <div class="note" id="bench-foot"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-t">Layered System (Chapter 4) — Allow / Defer / Block decisions</div>
+    <table><thead><tr><th>Input</th><th>Samples</th><th>ALLOW</th><th>DEFER</th><th>BLOCK</th><th>Outcome</th></tr></thead><tbody id="pol-body"></tbody></table>
+    <div class="note" id="pol-note"></div>
+  </div>
+
+  <div class="g2" style="margin-bottom:14px">
+    <div class="card" style="margin:0"><div class="card-t">Evasion Rate by Defense</div><div id="ch-def"></div></div>
+    <div class="card" style="margin:0"><div class="card-t">Robustness vs. Clean Accuracy Trade-off</div><div id="ch-trade"></div></div>
+  </div>
+  <div class="g2" style="margin-bottom:14px">
+    <div class="card" style="margin:0"><div class="card-t">Security Evaluation Curve — PGD evasion vs. ε [9]</div><div id="ch-eps"></div></div>
+    <div class="card" style="margin:0"><div class="card-t">GAMMA-style Optimisation — mean best P(malware) per generation</div><div id="ch-ga"></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-t">Threat Model Summary</div>
+    <table>
+      <thead><tr><th>Dimension</th><th>FGSM</th><th>PGD-40</th><th>Mimicry</th><th>GAMMA-style</th></tr></thead>
+      <tbody id="tm-body"></tbody>
+    </table>
+    <div class="note">FGSM and PGD gradients are computed on the attacker's substitute network and transferred to the targets (gray-box). All four attacks operate on the feature vector; no executable is produced, so functionality of a real binary is not verified (see Limitations).</div>
+  </div>
+
+  <div class="card">
+    <div class="card-t" id="chk-t">Data Integrity Checks</div>
+    <table>
+      <thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead>
+      <tbody id="chk-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── SOURCES ── -->
+<div class="page" id="pg-refs">
+  <div class="card">
+    <div class="card-t">Experiment Configuration</div>
+    <table><tbody id="prov-body"></tbody></table>
+  </div>
+  <div class="card">
+    <div class="card-t">How Each Figure Is Computed</div>
+    <table>
+      <thead><tr><th>Dashboard figure</th><th>Method</th><th>Method source</th></tr></thead>
+      <tbody>
+        <tr><td>Dataset</td><td>ClaMP integrated feature set; exact duplicate rows removed; 20 static header features reproducible from a file with pefile</td><td>[11]</td></tr>
+        <tr><td>Clean metrics, confusion matrices</td><td>Stratified 60 / 20 / 20 train / validation / test split; metrics on the held-out test set; validation used only for thresholds</td><td>[12]</td></tr>
+        <tr><td>Attack set</td><td>Test malware correctly detected by every model and defense, so evasion is caused by the attack, not by natural errors</td><td>[10]</td></tr>
+        <tr><td>FGSM, PGD-40</td><td>Signed gradients of the attacker's substitute MLP (manual back-propagation), L∞ budget, projected to valid feature values, transferred to the targets</td><td>[1] [2] [8]</td></tr>
+        <tr><td>Mimicry</td><td>x' = 0.45·x + 0.55·benign centroid of the training data; zero queries</td><td>[3] [4]</td></tr>
+        <tr><td>GAMMA-style</td><td>Genetic search reading only the target's output; only additive / free features may change; minimises score + λ·size; re-run against every target</td><td>[5] [6]</td></tr>
+        <tr><td>Adversarial training</td><td>RF refit on training data + PGD versions of all training malware, generated with the defender's own (different) substitute model</td><td>[2]</td></tr>
+        <tr><td>Ensemble</td><td>Soft vote: mean P(malware) of RF, GB and LR</td><td>—</td></tr>
+        <tr><td>Feature squeezing</td><td>Quantile binning of continuous features; flag if |ΔP(malware)| &gt; τ, τ set for 5% false alarms on benign validation files</td><td>[7]</td></tr>
+        <tr><td>Auxiliary detector</td><td>Isolation Forest anomaly score + RF/GB/LR disagreement + squeezing; each calibrated on benign validation files</td><td>[13]</td></tr>
+        <tr><td>Decision policy</td><td>BLOCK if hardened RF P ≥ 0.5; DEFER if 0.3 ≤ P &lt; 0.5 or any auxiliary signal fires; else ALLOW</td><td>—</td></tr>
+        <tr><td>Security evaluation curve</td><td>PGD evasion measured at ε = 0.0 … 1.0</td><td>[9]</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-t">References</div>
+    <div class="refs">
+      <div><b>[1]</b> I. J. Goodfellow, J. Shlens, C. Szegedy. Explaining and Harnessing Adversarial Examples. ICLR 2015. arXiv:1412.6572</div>
+      <div><b>[2]</b> A. Madry, A. Makelov, L. Schmidt, D. Tsipras, A. Vladu. Towards Deep Learning Models Resistant to Adversarial Attacks. ICLR 2018. arXiv:1706.06083</div>
+      <div><b>[3]</b> B. Biggio, I. Corona, D. Maiorca, B. Nelson, N. Šrndić, P. Laskov, G. Giacinto, F. Roli. Evasion Attacks against Machine Learning at Test Time. ECML PKDD 2013</div>
+      <div><b>[4]</b> N. Šrndić, P. Laskov. Practical Evasion of a Learning-Based Classifier: A Case Study. IEEE S&amp;P 2014</div>
+      <div><b>[5]</b> L. Demetrio, B. Biggio, G. Lagorio, F. Roli, A. Armando. Functionality-Preserving Black-Box Optimization of Adversarial Windows Malware. IEEE TIFS 16, 2021. arXiv:2003.13526</div>
+      <div><b>[6]</b> F. Pierazzi, F. Pendlebury, J. Cortellazzi, L. Cavallaro. Intriguing Properties of Adversarial ML Attacks in the Problem Space. IEEE S&amp;P 2020</div>
+      <div><b>[7]</b> W. Xu, D. Evans, Y. Qi. Feature Squeezing: Detecting Adversarial Examples in Deep Neural Networks. NDSS 2018</div>
+      <div><b>[8]</b> N. Papernot, P. McDaniel, I. Goodfellow. Transferability in Machine Learning: from Phenomena to Black-Box Attacks using Adversarial Samples. arXiv:1605.07277, 2016</div>
+      <div><b>[9]</b> B. Biggio, F. Roli. Wild Patterns: Ten Years After the Rise of Adversarial Machine Learning. Pattern Recognition 84, 2018</div>
+      <div><b>[10]</b> N. Carlini et al. On Evaluating Adversarial Robustness. arXiv:1902.06705, 2019</div>
+      <div><b>[11]</b> A. Kumar, K. S. Kuppusamy, G. Aghila. A Learning Model to Detect Maliciousness of Portable Executable using Integrated Feature Set. Journal of King Saud University – Computer and Information Sciences 31(2), 2019 (ClaMP dataset)</div>
+      <div><b>[12]</b> F. Pedregosa et al. Scikit-learn: Machine Learning in Python. JMLR 12, 2011</div>
+      <div><b>[13]</b> F. T. Liu, K. M. Ting, Z.-H. Zhou. Isolation Forest. IEEE ICDM 2008</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- .main -->
+</div><!-- .shell -->
+
+<script>
+// ═════════════════════════════════════════════════════════════════════════════
+// Every number on this page comes from the API (/api/results or a live run).
+// Nothing is hard-coded.
+// ═════════════════════════════════════════════════════════════════════════════
+const ATK_KEYS = ['FGSM', 'PGD', 'Mimicry', 'GAMMA'];
+const MODEL_KEYS = ['RF', 'GB', 'LR'];
+const DEF_KEYS = ['ADV', 'ENS', 'SQ', 'LAYERED'];
+const T_NAME = { RF: 'Random Forest', GB: 'Gradient Boosting', LR: 'Logistic Regression', ADV: 'Adv. trained RF',
+                 ENS: 'Ensemble', SQ: 'Feat. Squeezing', LAYERED: 'Layered system' };
+let R = null;          // results.json
+let busy = 0;
+
+// ── helpers ────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const pct = (n, d) => d ? 100 * n / d : 0;
+const round1 = v => Math.round(v * 10) / 10;
+const f1 = v => round1(v).toFixed(1);
+const fmtInt = n => Number(n).toLocaleString('en-US');
+const N = () => R.dataset.attack_set;
+const evRate = c => pct(c, N());
+function rateClass(r) { return r < 5 ? 'cg' : r < 15 ? 'co' : 'cr'; }
+function ppDiff(base, v) { return round1(round1(base) - round1(v)); }
+function change(base, v) { const d = ppDiff(base, v); return d > 0 ? `↓ ${d.toFixed(1)} pp` : d < 0 ? `↑ ${(-d).toFixed(1)} pp` : '± 0.0 pp'; }
+function changeClass(base, v) { const d = ppDiff(base, v); return d > 0 ? 'cg' : d < 0 ? 'cr' : 'cgr'; }
+function ts() { const d = new Date(); return d.toLocaleTimeString('en-GB', { hour12: false }) + '.' + String(d.getMilliseconds()).padStart(3, '0'); }
+function tlog(id, cls, msg, t) {
+  const el = $(id);
+  el.insertAdjacentHTML('beforeend', `<span class="${cls}">[${esc(t || ts())}] ${esc(msg)}</span>\n`);
+  el.scrollTop = el.scrollHeight;
+}
+function serverLog(id, lines) { (lines || []).forEach(l => tlog(id, { info: 'dim', ok: 'ok', warn: 'warn', err: 'err' }[l.level] || 'dim', '[SERVER] ' + l.msg, l.t)); }
+function bars(items) {
+  return items.map(({ lbl, val, cls, bar }) =>
+    `<div class="bar-row"><div class="bar-row-top"><span class="bar-row-lbl">${esc(lbl)}</span><span class="${cls}">${f1(val)}%</span></div><div class="bar-wrap"><div class="bar ${bar}" style="width:${Math.min(Math.max(val, 0), 100)}%"></div></div></div>`).join('');
+}
+function fmtNum(v, kind) {
+  if (kind === 'size') return Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2) + ' M' : Math.abs(v) >= 1e3 ? (v / 1e3).toFixed(1) + ' K' : Number(v).toFixed(0);
+  if (kind === 'ent') return Number(v).toFixed(2);
+  return Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : Number(v).toFixed(2);
+}
+function accessTag(a) { return `<span class="tag ${a.startsWith('Black') ? 'tbb' : 'twb'}">${esc(a)}</span>`; }
+function spaceTag(s) { return `<span class="tag ${s === 'Feature' ? 'tfs' : 'tps'}">${esc(s)}</span>`; }
+function startBusy(pageId, termId) {
+  busy++; document.querySelectorAll('#' + pageId + ' .btn').forEach(b => b.disabled = true);
+  const term = $(termId); let pb = term.parentNode.querySelector('.pb-ind');
+  if (!pb) { pb = document.createElement('div'); pb.className = 'pb-ind'; term.parentNode.insertBefore(pb, term.nextSibling); }
+}
+function endBusy(pageId, termId) {
+  busy = Math.max(0, busy - 1); document.querySelectorAll('#' + pageId + ' .btn').forEach(b => b.disabled = false);
+  const pb = $(termId).parentNode.querySelector('.pb-ind'); if (pb) pb.remove();
+}
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  let body = null; try { body = await res.json(); } catch (_) {}
+  if (!res.ok) { const e = new Error((body && (body.error || body.detail)) || `HTTP ${res.status}`); e.body = body; throw e; }
+  return body;
+}
+function post(path, obj) { return api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj || {}) }); }
+
+function go(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.nav').forEach(n => n.classList.remove('on'));
+  $('pg-' + name).classList.add('on'); el.classList.add('on');
+}
+
+// ── static renders from results.json ───────────────────────────────────────
+function renderMeta() {
+  $('tb-src').textContent = `Live API · results generated ${R.meta.generated}`;
+  $('sb-src').textContent = 'API connected · models loaded';
+  $('sb-pulse').style.background = 'var(--green)';
+  $('sb-ds').textContent = `${fmtInt(R.dataset.rows)} PE samples · ${R.dataset.num_features} features`;
+}
+
+function cleanAcc(k) { return 100 * R.clean[k].accuracy; }
+
+function renderOverview() {
+  const ds = R.dataset;
+  const accs = [['Random Forest', 'RF'], ['Gradient Boosting', 'GB'], ['Logistic Regression', 'LR'], ['Ensemble (soft vote)', 'ENS'], ['Adversarially trained RF', 'ADV'], ['RF + feature squeezing', 'SQ']]
+    .map(([l, k]) => [l, cleanAcc(k)]);
+  const best = accs.reduce((x, y) => (y[1] > x[1] ? y : x));
+  const rf = ATK_KEYS.map(k => [R.attack_meta[k].label, evRate(R.attacks[k].evaded.RF)]);
+  const worst = rf.reduce((x, y) => (y[1] > x[1] ? y : x));
+  const lay = ATK_KEYS.map(k => evRate(R.attacks[k].evaded.LAYERED));
+  const layWorst = Math.max(...lay);
+  const stress = evRate(R.stress.evaded.LAYERED);
+  const L = R.clean.LAYERED;
+  $('kpis').innerHTML = `
+    <div class="kpi"><div class="kpi-l">Dataset</div><div class="kpi-v">${fmtInt(ds.rows)}</div><div class="kpi-s">real PE files · ${fmtInt(ds.train.total)}/${fmtInt(ds.val.total)}/${fmtInt(ds.test.total)} split</div></div>
+    <div class="kpi"><div class="kpi-l">Features</div><div class="kpi-v">${ds.num_features}</div><div class="kpi-s">static PE header features</div></div>
+    <div class="kpi"><div class="kpi-l">Best Clean Acc</div><div class="kpi-v">${f1(best[1])}%</div><div class="kpi-s">${esc(best[0])}</div></div>
+    <div class="kpi"><div class="kpi-l">Max Evasion</div><div class="kpi-v" style="color:var(--red)">${f1(worst[1])}%</div><div class="kpi-s">${esc(worst[0])} · RF, no defense</div></div>
+    <div class="kpi"><div class="kpi-l">Layered · worst evasion</div><div class="kpi-v" style="color:var(--green)">${f1(layWorst)}%</div><div class="kpi-s">4× query stress test: ${f1(stress)}% · clean benign deferred ${f1(100 * L.decisions.benign.DEFER / ds.test.benign)}%</div></div>`;
+  $('ov-acc-t').textContent = `Clean Accuracy — held-out test set (n = ${fmtInt(ds.test.total)})`;
+  $('ov-acc').innerHTML = bars(accs.map(([lbl, v]) => ({ lbl, val: v, cls: 'cb', bar: 'b-cyan' })));
+  $('ov-atk-t').textContent = `Attack Evasion Rates — Random Forest, No Defense (n = ${ds.attack_set})`;
+  $('ov-atk').innerHTML = bars(ATK_KEYS.map(k => {
+    const m = R.attack_meta[k], r = evRate(R.attacks[k].evaded.RF);
+    return { lbl: `${m.label} · ${m.access}`, val: r, cls: rateClass(r), bar: r > 15 ? 'b-red' : 'b-orange' };
+  }));
+}
+
+function renderDataset() {
+  const d = R.dataset;
+  $('ds-info').innerHTML = [
+    ['Source', R.meta.dataset + ' [11]'],
+    ['Rows in file', fmtInt(d.rows_raw)], ['Exact duplicates removed', d.duplicates_removed], ['Rows used', fmtInt(d.rows)],
+    ['Train', `${d.train.total} (${d.train.benign} benign / ${d.train.malware} malware)`],
+    ['Validation (thresholds only)', `${d.val.total} (${d.val.benign} / ${d.val.malware})`],
+    ['Test (held out)', `${d.test.total} (${d.test.benign} / ${d.test.malware})`],
+    ['Attack set', `${d.attack_set} of ${d.test_malware} test malware (detected by every model and defense)`]
+  ].map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join('');
+  $('ds-body').innerHTML = R.features.map(f => {
+    const dlt = f.malware - f.benign, ref = Math.max(Math.abs(f.benign), Math.abs(f.malware));
+    const rel = ref ? Math.abs(dlt) / ref : 0;
+    const cls = rel > 0.15 ? (dlt > 0 ? 'cr' : 'cg') : 'cgr';
+    const rule = { lock: 'lock', inc: 'increase', free: 'free' }[f.attack];
+    const fmt = v => f.kind === 'bin' ? Math.round(100 * v) + '%' : fmtNum(v, f.kind);
+    const dStr = Math.abs(dlt) < 1e-9 ? '0' : (dlt > 0 ? '+' : '−') + (f.kind === 'bin' ? Math.round(100 * Math.abs(dlt)) + ' pp' : fmtNum(Math.abs(dlt), f.kind));
+    return `<tr><td title="${esc(f.desc)}">${esc(f.label)}</td><td>${fmt(f.benign)}</td><td>${fmt(f.malware)}</td><td class="${cls}">${dStr}</td><td class="c-${f.attack}">${rule}</td></tr>`;
+  }).join('');
+  const sorted = [...R.features].sort((x, y) => y.imp - x.imp);
+  const max = sorted[0].imp || 1, sum = R.features.reduce((s, f) => s + f.imp, 0);
+  $('fi-t').textContent = `Feature Importance — Random Forest (all ${R.features.length}, sum = ${sum.toFixed(1)}%)`;
+  $('ds-fi').innerHTML = sorted.map(f =>
+    `<div class="fi"><div class="fi-l" title="${esc(f.desc)}">${esc(f.label)}</div><div class="fi-t"><div class="fi-b" style="width:${(100 * f.imp / max).toFixed(1)}%"></div></div><div class="fi-v">${f.imp.toFixed(1)}%</div></div>`).join('');
+}
+
+function renderAttackButtons() {
+  $('atk-sub').textContent = `Attack Simulator — runs live against the trained models on the ${N()} test malware samples that every model and defense detects`;
+  $('atk-btns').innerHTML = ATK_KEYS.map(k => {
+    const m = R.attack_meta[k];
+    return `<button class="btn ${k === 'GAMMA' ? 'btn-red' : 'btn-ghost'}" onclick="atk('${k}')">${esc(m.label)} <small style="opacity:.65">${esc(m.access)}</small></button>`;
+  }).join('');
+  $('eps').addEventListener('input', e => $('eps-v').textContent = Number(e.target.value).toFixed(2));
+}
+
+function renderCM(elId, c, note) {
+  const total = c.tn + c.fp + c.fn + c.tp, p = v => f1(pct(v, total));
+  $(elId).innerHTML = `
+    <div class="cm">
+      <div class="cmh"></div><div class="cmh">Pred Benign</div><div class="cmh">Pred Malware</div>
+      <div class="cmh">True Benign</div>
+      <div class="cmc tn">${c.tn}<sub>TN · ${p(c.tn)}%</sub></div>
+      <div class="cmc fp">${c.fp}<sub>FP · ${p(c.fp)}%</sub></div>
+      <div class="cmh">True Malware</div>
+      <div class="cmc fn">${c.fn}<sub>FN · ${p(c.fn)}%</sub></div>
+      <div class="cmc tp">${c.tp}<sub>TP · ${p(c.tp)}%</sub></div>
+    </div>
+    <div class="metrics">
+      <span>Accuracy <b>${f1(100 * c.accuracy)}%</b></span><span>Precision <b>${f1(100 * c.precision)}%</b></span>
+      <span>Recall <b>${f1(100 * c.recall)}%</b></span><span>F1 <b>${f1(100 * c.f1)}%</b></span><span>ROC-AUC <b>${c.roc_auc.toFixed(3)}</b></span>
+    </div>
+    <div class="note">${note}</div>`;
+}
+
+function renderAnalysis() {
+  const b = R.clean.RF, a = R.clean.ADV;
+  $('cm-rf-t').textContent = `Confusion Matrix — Base Random Forest (n = ${fmtInt(R.dataset.test.total)})`;
+  $('cm-adv-t').textContent = `Confusion Matrix — Adversarially Trained RF (n = ${fmtInt(R.dataset.test.total)})`;
+  renderCM('cm-rf', b, 'Held-out test set; never used for training or threshold calibration.');
+  const d = round1(100 * a.accuracy) - round1(100 * b.accuracy);
+  renderCM('cm-adv', a, `Robustness trade-off: clean accuracy ${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} pp vs. base RF; false alarms ${b.fp} → ${a.fp}, missed malware ${b.fn} → ${a.fn}.`);
+
+  $('clean-body').innerHTML = ['RF', 'GB', 'LR', 'ADV', 'ENS', 'SQ'].map(k => {
+    const c = R.clean[k];
+    return `<tr><td>${esc(T_NAME[k])}</td><td>${f1(100 * c.accuracy)}%</td><td>${f1(100 * c.precision)}%</td><td>${f1(100 * c.recall)}%</td><td>${f1(100 * c.f1)}%</td><td>${f1(100 * c.fpr)}%</td><td>${f1(100 * c.fnr)}%</td><td>${c.roc_auc == null ? '—' : c.roc_auc.toFixed(3)}</td><td>${R.latency_ms[k].toFixed(3)} ms</td></tr>`;
+  }).join('');
+
+  const tmRow = (lbl, fn) => `<tr><td class="cgr">${lbl}</td>${ATK_KEYS.map(k => `<td>${fn(R.attack_meta[k], R.attacks[k], k)}</td>`).join('')}</tr>`;
+  $('tm-body').innerHTML = [
+    tmRow('Attacker knowledge', m => accessTag(m.access)),
+    tmRow('Attack space', m => spaceTag(m.space)),
+    tmRow('Budget / method', (m, a, k) => esc(k === 'FGSM' ? `ε = ${a.params.eps} (L∞), 1 step` : k === 'PGD' ? `ε = ${a.params.eps} (L∞), ${a.params.steps} steps` : k === 'Mimicry' ? `${Math.round(100 * a.params.alpha)}% blend to benign centroid` : `${a.params.modifiable.length} modifiable features, pop ${a.params.population} × ${a.params.generations} gens`)),
+    tmRow('Queries per sample', (m, a) => a.queries ? fmtInt(a.queries) : '0'),
+    tmRow('Mean features changed', (m, a) => a.perturbation.mean_features_changed.toFixed(1)),
+    tmRow('Evasion vs RF', (m, a) => `<span class="${rateClass(evRate(a.evaded.RF))}">${f1(evRate(a.evaded.RF))}%</span>`),
+    tmRow('Method source', m => `<span class="cb">${esc(m.refs)}</span>`)
+  ].join('');
+  renderBenchTable(R.attacks);
+  renderPolicy();
+  renderChecks();
+}
+
+function renderBenchTable(A) {
+  $('bench-body').innerHTML = ATK_KEYS.map(k => {
+    const a = A[k], m = R.attack_meta[k], base = evRate(a.evaded.RF);
+    const defs = DEF_KEYS.map(dk => evRate(a.evaded[dk]));
+    const best = Math.min(...defs.map(round1));
+    const cell = (r, isDef) => `<td class="${rateClass(r)}${isDef && round1(r) === best ? ' best' : ''}">${f1(r)}%${isDef ? ` <span class="cgr" style="font-size:.66rem">(${change(base, r)})</span>` : ''}</td>`;
+    return `<tr><td style="font-weight:600">${esc(m.label)}</td><td>${accessTag(m.access)}</td>${MODEL_KEYS.map(mk => cell(evRate(a.evaded[mk]), false)).join('')}${defs.map(r => cell(r, true)).join('')}</tr>`;
+  }).join('');
+  $('bench-foot').textContent = `Evasion rate = % of the ${N()} attack-set samples that get through (classified benign; for squeezing: benign and not flagged; for the layered system: ALLOW). Changes are versus the undefended RF. Underlined = best defense for that attack.`;
+}
+
+function renderPolicy() {
+  const L = R.clean.LAYERED.decisions, rows = [];
+  const row = (lbl, n, d, outcome) => `<tr><td>${esc(lbl)}</td><td>${n}</td><td>${d.ALLOW}</td><td>${d.DEFER}</td><td>${d.BLOCK}</td><td>${outcome}</td></tr>`;
+  rows.push(row('Clean benign (test)', R.dataset.test.benign, L.benign, `<span class="cg">${f1(pct(L.benign.ALLOW, R.dataset.test.benign))}% allowed</span>, ${f1(pct(L.benign.DEFER, R.dataset.test.benign))}% deferred, ${f1(pct(L.benign.BLOCK, R.dataset.test.benign))}% blocked`));
+  rows.push(row('Clean malware (test)', R.dataset.test.malware, L.malware, `<span class="cg">${f1(pct(L.malware.BLOCK, R.dataset.test.malware))}% blocked</span>, ${f1(pct(L.malware.ALLOW, R.dataset.test.malware))}% allowed`));
+  ATK_KEYS.forEach(k => {
+    const d = R.attacks[k].layered_decisions;
+    rows.push(row(`${R.attack_meta[k].label} adversarial malware`, N(), d, `<span class="${d.ALLOW ? 'cr' : 'cg'}">${f1(pct(d.ALLOW, N()))}% evade (ALLOW)</span>`));
+  });
+  const s = R.stress.decisions.LAYERED;
+  rows.push(row(`GAMMA-style, 4× budget (${fmtInt(R.stress.queries)} queries)`, N(), s, `<span class="${s.ALLOW ? 'cr' : 'cg'}">${f1(pct(s.ALLOW, N()))}% evade (ALLOW)</span>`));
+  $('pol-body').innerHTML = rows.join('');
+  const sa = R.stress.decisions.ADV;
+  $('pol-note').innerHTML = `Stress test: with ${fmtInt(R.stress.queries)} queries per sample the adversarially trained RF alone is evaded by ${f1(pct(R.stress.evaded.ADV, N()))}% of samples; the layered system lets ${f1(pct(R.stress.evaded.LAYERED, N()))}% through. The cost is that ${f1(pct(L.benign.DEFER, R.dataset.test.benign))}% of clean benign files are deferred for analysis. Thresholds: block P ≥ ${R.thresholds.block}, defer band ${R.thresholds.defer_low}–${R.thresholds.block}; auxiliary thresholds calibrated on benign validation files.`;
+}
+
+function renderChecks() {
+  const c = R.checks, passed = c.filter(x => x[1]).length;
+  $('chk-t').textContent = `Data Integrity Checks — ${passed}/${c.length} passed (computed by the training pipeline)`;
+  $('chk-body').innerHTML = c.map(([n, ok, d]) => `<tr><td>${esc(n)}</td><td class="${ok ? 'cg' : 'cr'}">${ok ? '✓ pass' : '✗ fail'}</td><td class="cgr">${esc(d)}</td></tr>`).join('');
+  $('sb-chk').textContent = `${passed}/${c.length} integrity checks passed`;
+}
+
+function renderProvenance() {
+  const m = R.meta, d = R.dataset, G = R.attacks.GAMMA.params;
+  const rows = [
+    ['Environment', m.env], ['Random seed', m.seed], ['Results generated', m.generated + ` (full evaluation ${m.eval_seconds}s)`],
+    ['Split', `${d.train.total} train / ${d.val.total} validation / ${d.test.total} test (stratified)`],
+    ['Models', MODEL_KEYS.map(k => `${R.models[k].name} (${R.models[k].params})`).join(' · ')],
+    ['Attacker substitute', `${R.models.SURROGATE.name} — test accuracy ${f1(100 * R.surrogate_accuracy)}%`],
+    ['Adversarial training', `${R.adv_training.clean} clean + ${R.adv_training.adversarial} PGD (ε = ${R.adv_training.eps}) = ${R.adv_training.total} samples; generated with the defender's own substitute`],
+    ['Attacks', `FGSM ε=${R.attacks.FGSM.params.eps} · PGD ε=${R.attacks.PGD.params.eps}, ${R.attacks.PGD.params.steps} steps · Mimicry α=${R.attacks.Mimicry.params.alpha} · GAMMA-style pop ${G.population} × ${G.generations} gens, λ=${G.lam}`],
+    ['GAMMA-style modifiable', G.modifiable.join(', ') + ' (increase-only: ' + G.increase_only.join(', ') + ')'],
+    ['Thresholds', `squeeze τ=${R.thresholds.squeeze_tau.toFixed(3)} · anomaly=${R.thresholds.anomaly.toFixed(3)} · disagreement=${R.thresholds.disagreement.toFixed(3)}`],
+    ['Training time', `RF/GB/LR ${R.timings.base_models_s.toFixed(1)}s · adversarial training ${R.timings.adversarial_training_s.toFixed(1)}s`]
+  ];
+  $('prov-body').innerHTML = rows.map(([k, v]) => `<tr><td class="cgr" style="width:190px">${esc(k)}</td><td style="font-family:Consolas,monospace;font-size:.72rem;word-break:break-word">${esc(String(v))}</td></tr>`).join('');
+}
+
+// ── Attack (live) ───────────────────────────────────────────────────────────
+async function atk(key) {
+  const eps = (key === 'FGSM' || key === 'PGD') ? Number($('eps').value) : null;
+  $('atk-log').innerHTML = ''; $('atk-res').classList.add('hidden');
+  startBusy('pg-attacks', 'atk-log');
+  const m = R.attack_meta[key];
+  tlog('atk-log', 'info', `[RUN]     ${m.label} · ${m.access} · ${eps != null ? 'ε = ' + eps.toFixed(2) : 'default parameters'} → POST /api/attack`);
+  if (key === 'GAMMA') tlog('atk-log', 'warn', '[RUN]     Black-box search queries each target model; this takes a few seconds…');
+  const t0 = performance.now();
+  try {
+    const r = await post('/api/attack', { attack: key, eps });
+    serverLog('atk-log', r.log);
+    const a = r.result;
+    MODEL_KEYS.concat(['ADV']).forEach(t => tlog('atk-log', evRate(a.evaded[t]) > 15 ? 'err' : 'warn', `[SCORE]   ${(T_NAME[t] + ':').padEnd(22)} evasion ${f1(evRate(a.evaded[t]))}%  (${a.evaded[t]}/${a.n})`));
+    tlog('atk-log', 'hi', `[DONE]    Round trip ${((performance.now() - t0) / 1000).toFixed(2)}s`);
+    renderAttackResult(key, a);
+  } catch (e) { tlog('atk-log', 'err', '[ERROR]   ' + e.message); }
+  finally { endBusy('pg-attacks', 'atk-log'); }
+}
+
+function renderAttackResult(key, a) {
+  const n = a.n, rb = evRate(a.evaded.RF), ra = evRate(a.evaded.ADV), m = R.attack_meta[key];
+  $('atk-res').classList.remove('hidden');
+  $('atk-rv-base').textContent = f1(rb) + '%'; $('atk-bar-base').style.width = Math.min(rb, 100) + '%';
+  $('atk-sub-base').textContent = `${a.evaded.RF} of ${n} malware samples classified as benign`;
+  $('atk-rv-adv').textContent = f1(ra) + '%'; $('atk-bar-adv').style.width = Math.min(ra, 100) + '%';
+  $('atk-sub-adv').textContent = `${a.evaded.ADV} of ${n} still evade · ${change(rb, ra)} vs. base RF`;
+  $('atk-per').innerHTML = bars(MODEL_KEYS.map(k => { const r = evRate(a.evaded[k]); return { lbl: T_NAME[k], val: r, cls: rateClass(r), bar: r > 15 ? 'b-red' : 'b-orange' }; }));
+  const ch = Object.values(a.sample_delta).filter(v => Math.abs(v) > 1e-9).length;
+  $('atk-dtitle').textContent = `Feature Perturbation — ${m.label}, sample #1 (${ch}/${R.features.length} features modified)`;
+  $('atk-deltas').innerHTML = R.features.map(f => {
+    const v = a.sample_delta[f.name] || 0, on = Math.abs(v) > 1e-9;
+    return `<div class="dc${on ? ' on' : ''}" title="${esc(f.desc)} · rule: ${f.attack}"><div class="dc-n">${esc(f.label)}</div><div class="dc-v" style="color:${on ? 'var(--cyan)' : 'var(--gray)'}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}</div></div>`;
+  }).join('');
+  const p = a.perturbation;
+  $('atk-stats').textContent = `Δ in standardised units (σ). Across all ${n} samples: ${p.mean_features_changed.toFixed(1)} features changed on average, mean L1 = ${p.mean_l1.toFixed(2)}, max |Δ| = ${p.max_linf.toFixed(2)}${a.queries ? `, ${fmtInt(a.queries)} queries per sample` : ''}. All adversarial vectors valid: ${a.valid ? 'yes' : 'NO'}.`;
+}
+
+// ── Defense (live) ──────────────────────────────────────────────────────────
+async function def_(key) {
+  $('def-log').innerHTML = ''; $('def-res').classList.add('hidden');
+  startBusy('pg-defense', 'def-log');
+  tlog('def-log', 'info', `[RUN]     ${R.defenses[key].name} → POST /api/defense (re-runs all ${ATK_KEYS.length} attacks)`);
+  const t0 = performance.now();
+  try {
+    const r = await post('/api/defense', { defense: key });
+    serverLog('def-log', r.log);
+    tlog('def-log', 'hi', `[DONE]    Round trip ${((performance.now() - t0) / 1000).toFixed(1)}s`);
+    renderDefenseResult(key, r.result);
+  } catch (e) { tlog('def-log', 'err', '[ERROR]   ' + e.message); }
+  finally { endBusy('pg-defense', 'def-log'); }
+}
+
+function renderDefenseResult(key, res) {
+  $('def-res').classList.remove('hidden');
+  $('def-ttl').textContent = `Defense Results — ${R.defenses[key].name}`;
+  if (key === 'LAYERED') {
+    const L = R.clean.LAYERED.decisions, b = R.dataset.test.benign, m = R.dataset.test.malware;
+    $('def-clean').textContent = `Clean test files: ${f1(pct(L.benign.ALLOW, b))}% of benign allowed (${f1(pct(L.benign.DEFER, b))}% deferred), ${f1(pct(L.malware.BLOCK, m))}% of malware blocked · evasion = decision ALLOW`;
+  } else {
+    const c = R.clean[key], base = R.clean.RF;
+    $('def-clean').textContent = `Clean accuracy ${f1(100 * c.accuracy)}% (base RF ${f1(100 * base.accuracy)}%) · false-positive rate ${f1(100 * c.fpr)}% · ${N()} attacked malware samples per attack`;
+  }
+  $('def-tbody').innerHTML = ATK_KEYS.map(k => {
+    const a = res[k], c = a.evaded[key], r = evRate(c), base = evRate(a.evaded.RF);
+    return `<tr><td style="font-weight:600">${esc(R.attack_meta[k].label)}</td><td>${a.n}</td><td>${c}</td><td class="${rateClass(r)}">${f1(r)}%</td><td class="cgr">${f1(base)}%</td><td class="${changeClass(base, r)}">${change(base, r)}</td></tr>`;
+  }).join('');
+}
+
+// ── Benchmark (live) ────────────────────────────────────────────────────────
+async function bench() {
+  const btn = $('bench-btn'); btn.disabled = true; busy++;
+  $('bench-log-wrap').innerHTML = '<div class="term" id="bench-log" style="margin-bottom:12px"></div>';
+  startBusy('pg-analysis', 'bench-log');
+  tlog('bench-log', 'info', `[RUN]     ${ATK_KEYS.length} attacks × ${MODEL_KEYS.length + DEF_KEYS.length} targets → POST /api/benchmark (about a minute)`);
+  try {
+    const r = await post('/api/benchmark');
+    serverLog('bench-log', r.log);
+    renderBenchTable(r.result);
+    const same = ATK_KEYS.every(k => Object.keys(r.result[k].evaded).every(t => r.result[k].evaded[t] === R.attacks[k].evaded[t]));
+    tlog('bench-log', same ? 'ok' : 'warn', same ? '[CHECK]   Live results identical to the stored training-time results (deterministic, seed ' + R.meta.seed + ')'
+                                                : '[CHECK]   Live results differ from stored results (models retrained since results.json?)');
+    $('bench-note').textContent = 'Table below shows the live run.';
+  } catch (e) { tlog('bench-log', 'err', '[ERROR]   ' + e.message); }
+  finally { endBusy('pg-analysis', 'bench-log'); btn.disabled = false; busy--; }
+}
+
+// ── Scan (live) ─────────────────────────────────────────────────────────────
+function initScan() {
+  const drop = $('drop'), inp = $('scan-in');
+  drop.addEventListener('click', () => inp.click());
+  inp.addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) scan(f); });
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) scan(f); });
+}
+
+async function scan(file) {
+  $('scan-log').innerHTML = ''; $('scan-res').classList.add('hidden');
+  startBusy('pg-scan', 'scan-log');
+  tlog('scan-log', 'info', `[UPLOAD]  ${file.name} (${fmtInt(file.size)} bytes) → POST /api/scan`);
+  const fd = new FormData(); fd.append('file', file);
+  try {
+    const r = await api('/api/scan', { method: 'POST', body: fd });
+    serverLog('scan-log', r.log);
+    renderScan(r);
+  } catch (e) {
+    if (e.body && e.body.log) serverLog('scan-log', e.body.log);
+    tlog('scan-log', 'err', '[REJECTED] ' + e.message);
+  } finally { endBusy('pg-scan', 'scan-log'); }
+}
+
+function renderScan(r) {
+  $('scan-res').classList.remove('hidden');
+  const why = { ALLOW: 'Hardened classifier is confident the file is benign and no auxiliary signal fired.',
+                DEFER: 'Uncertain: either the score is in the defer band or an auxiliary signal fired. Sent for further analysis.',
+                BLOCK: 'Hardened (adversarially trained) classifier predicts malware.' }[r.decision];
+  $('scan-dec').innerHTML = `<span class="dec dec-${r.decision}">${r.decision}</span>`;
+  let w = why + ` P(malware) from the hardened RF = ${r.p_malware.ADV.toFixed(3)}.`;
+  if (!r.within_training_range) w += ` Note: ${r.out_of_range_features.join(', ')} outside the range seen in training data.`;
+  w += ' The training data comes from Windows XP/7-era files, so very modern files can look unusual to the anomaly detector.';
+  $('scan-why').textContent = w;
+  $('scan-p').innerHTML = bars([['Adv. trained RF (decision model)', 'ADV'], ['Random Forest', 'RF'], ['Gradient Boosting', 'GB'], ['Logistic Regression', 'LR']]
+    .map(([l, k]) => { const v = 100 * r.p_malware[k]; return { lbl: l, val: v, cls: v >= 50 ? 'cr' : v >= 30 ? 'co' : 'cg', bar: v >= 50 ? 'b-red' : v >= 30 ? 'b-orange' : 'b-green' }; }));
+  const A = r.auxiliary;
+  const fired = b => `<span class="pill ${b ? 'p-on' : 'p-off'}">${b ? 'yes' : 'no'}</span>`;
+  $('scan-aux').innerHTML = [
+    ['Isolation Forest anomaly', A.anomaly_score.toFixed(3), A.anomaly_threshold.toFixed(3), A.anomaly],
+    ['Model disagreement (std of P)', A.disagreement_score.toFixed(3), A.disagreement_threshold.toFixed(3), A.disagreement],
+    ['Feature squeezing shift |ΔP|', A.squeeze_score.toFixed(3), A.squeeze_threshold.toFixed(3), A.squeeze]
+  ].map(([n, s, t, b]) => `<tr><td>${n}</td><td>${s}</td><td>${t}</td><td>${fired(b)}</td></tr>`).join('');
+  const M = r.meta;
+  $('scan-meta').innerHTML = [['Name', r.filename], ['SHA-256', `<span class="mono">${M.sha256}</span>`], ['Size', fmtInt(M.size_bytes) + ' bytes'],
+    ['Machine', M.machine + (M.is_64bit ? ' (PE32+)' : ' (PE32)')], ['Sections', M.sections.map(esc).join(' ')]]
+    .map(([k, v]) => `<div>${esc(k)}</div><div>${k === 'SHA-256' ? v : esc(v)}</div>`).join('');
+  $('scan-feats').innerHTML = R.features.map(f => `<div class="dc on" title="${esc(f.desc)}"><div class="dc-n">${esc(f.label)}</div><div class="dc-v">${fmtNum(r.features[f.name], f.kind)}</div></div>`).join('');
+}
+
+// ── Charts (pure SVG, no external libraries) ────────────────────────────────
+const CH = { w: 520, h: 240, l: 46, r: 14, t: 12, b: 38 };
+const C_DEF = { NONE: '#e03050', ADV: '#22c55e', ENS: '#00c8e8', SQ: '#f59e0b', LAYERED: '#a78bfa' };
+const C_MOD = { RF: '#e03050', GB: '#f59e0b', LR: '#a78bfa', ADV: '#22c55e' };
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const niceMax = v => [2, 4, 8, 12, 20, 40, 60, 80, 100].find(s => s >= v) || Math.ceil(v / 20) * 20;
+const pctTick = v => (+v.toFixed(1)) + '%';
+function yGrid(yMax, fmt, title) {
+  const { w, h, l, r, t, b } = CH, ih = h - t - b; let s = '';
+  for (let i = 0; i <= 4; i++) {
+    const y = t + ih - ih * i / 4;
+    s += `<line x1="${l}" x2="${w - r}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#1a2235"/><text x="${l - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="#6888aa">${esc(fmt(yMax * i / 4))}</text>`;
+  }
+  return s + `<text transform="translate(12 ${t + ih / 2}) rotate(-90)" text-anchor="middle" font-size="9" fill="#6888aa">${esc(title)}</text>`;
+}
+function svgWrap(inner, legend) {
+  return `<svg viewBox="0 0 ${CH.w} ${CH.h}" class="chart">${inner}</svg><div class="lg">${legend.map(([n, c]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join('')}</div>`;
+}
+function chartDefense() {
+  const series = [['No defense (RF)', C_DEF.NONE, k => evRate(R.attacks[k].evaded.RF)], ...DEF_KEYS.map(dk => [T_NAME[dk], C_DEF[dk], k => evRate(R.attacks[k].evaded[dk])])];
+  const vals = ATK_KEYS.map(k => series.map(se => se[2](k)));
+  const yMax = niceMax(Math.max(...vals.flat(), 1));
+  const { h, l, r, t, b, w } = CH, iw = w - l - r, ih = h - t - b, gw = iw / ATK_KEYS.length, bw = gw * 0.8 / series.length;
+  let s = yGrid(yMax, pctTick, 'Evasion rate');
+  ATK_KEYS.forEach((k, gi) => {
+    const x0 = l + gi * gw + gw * 0.1;
+    series.forEach((se, si) => { const v = vals[gi][si], bh = ih * v / yMax;
+      s += `<rect x="${(x0 + si * bw).toFixed(1)}" y="${(t + ih - bh).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${bh.toFixed(1)}" fill="${se[1]}" rx="1.5"><title>${esc(R.attack_meta[k].label)} · ${esc(se[0])}: ${f1(v)}%</title></rect>`; });
+    s += `<text x="${(l + gi * gw + gw / 2).toFixed(1)}" y="${h - b + 15}" text-anchor="middle" font-size="10" fill="#ddeeff">${esc(R.attack_meta[k].label)}</text>`;
+  });
+  $('ch-def').innerHTML = svgWrap(s, series.map(se => [se[0], se[1]]));
+}
+function chartTrade() {
+  const pts = [['No defense (RF)', cleanAcc('RF'), mean(ATK_KEYS.map(k => evRate(R.attacks[k].evaded.RF))), C_DEF.NONE],
+    ...['ADV', 'ENS', 'SQ'].map(dk => [T_NAME[dk], cleanAcc(dk), mean(ATK_KEYS.map(k => evRate(R.attacks[k].evaded[dk]))), C_DEF[dk]])];
+  const { w, h, l, r, t, b } = CH, iw = w - l - r, ih = h - t - b, xs = pts.map(p => p[1]);
+  const xMin = Math.floor(Math.min(...xs) * 2 - 1) / 2, xMax = Math.ceil(Math.max(...xs) * 2 + 1) / 2, step = xMax - xMin > 4 ? 1 : 0.5;
+  const yMax = niceMax(Math.max(...pts.map(p => p[2])) * 1.15);
+  const X = v => l + iw * (v - xMin) / (xMax - xMin), Y = v => t + ih - ih * v / yMax;
+  let s = yGrid(yMax, pctTick, 'Mean evasion (4 attacks)');
+  for (let v = xMin; v <= xMax + 1e-9; v += step) s += `<text x="${X(v).toFixed(1)}" y="${h - b + 14}" text-anchor="middle" font-size="9" fill="#6888aa">${v.toFixed(1)}</text>`;
+  s += `<text x="${l + iw / 2}" y="${h - 6}" text-anchor="middle" font-size="9" fill="#6888aa">Clean accuracy (%)</text>`;
+  s += `<text x="${w - r}" y="${t + 10}" text-anchor="end" font-size="9" fill="#4a6080">better → right (accurate) and down (robust)</text>`;
+  pts.forEach(([n, x, y, c]) => { s += `<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="6" fill="${c}" fill-opacity=".85" stroke="#080c14" stroke-width="1.5"><title>${esc(n)}: clean ${f1(x)}%, mean evasion ${f1(y)}%</title></circle>`; });
+  $('ch-trade').innerHTML = svgWrap(s, pts.map(p => [p[0], p[3]])) + '<div class="note">The layered system is not plotted: it makes three-way decisions, so it has no single clean accuracy (see the decision table).</div>';
+}
+function lineChart(id, xs, series, o) {
+  const { w, h, l, r, t, b } = CH, iw = w - l - r, ih = h - t - b, x0 = xs[0], x1 = xs[xs.length - 1];
+  const X = v => l + iw * (v - x0) / ((x1 - x0) || 1), Y = v => t + ih - ih * Math.min(v, o.yMax) / o.yMax;
+  let s = yGrid(o.yMax, o.tick, o.yTitle); const every = Math.max(1, Math.ceil(xs.length / 10));
+  xs.forEach((v, i) => { if (i % every === 0) s += `<text x="${X(v).toFixed(1)}" y="${h - b + 14}" text-anchor="middle" font-size="9" fill="#6888aa">${esc(o.xFmt(v))}</text>`; });
+  s += `<text x="${l + iw / 2}" y="${h - 6}" text-anchor="middle" font-size="9" fill="#6888aa">${esc(o.xTitle)}</text>`;
+  if (o.hline != null) { const y = Y(o.hline).toFixed(1); s += `<line x1="${l}" x2="${w - r}" y1="${y}" y2="${y}" stroke="#6888aa" stroke-dasharray="4 3"/><text x="${w - r}" y="${y - 4}" text-anchor="end" font-size="9" fill="#6888aa">${esc(o.hlineLbl)}</text>`; }
+  if (o.vline != null) { const x = X(o.vline).toFixed(1); s += `<line x1="${x}" x2="${x}" y1="${t}" y2="${t + ih}" stroke="#6888aa" stroke-dasharray="4 3"/><text x="${+x + 4}" y="${t + 10}" font-size="9" fill="#6888aa">${esc(o.vlineLbl)}</text>`; }
+  series.forEach(([name, c, ys]) => {
+    s += `<path d="${ys.map((v, i) => `${i ? 'L' : 'M'}${X(xs[i]).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="2"/>`;
+    s += ys.map((v, i) => `<circle cx="${X(xs[i]).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.6" fill="${c}"><title>${esc(name)} · ${esc(o.xFmt(xs[i]))}: ${esc(o.tip(v))}</title></circle>`).join('');
+  });
+  $(id).innerHTML = svgWrap(s, series.map(se => [se[0], se[1]]));
+}
+function chartEps() {
+  const S = R.sweep, series = ['RF', 'GB', 'LR', 'ADV'].map(m => [T_NAME[m], C_MOD[m], S.evaded[m].map(evRate)]);
+  lineChart('ch-eps', S.eps, series, { yMax: niceMax(Math.max(...series.flatMap(se => se[2])) * 1.05), tick: pctTick, tip: v => f1(v) + '%',
+    yTitle: 'Evasion rate', xFmt: v => Number(v).toFixed(1), xTitle: 'ε (L∞, standardised units)', vline: R.attacks.PGD.params.eps, vlineLbl: 'ε used in PGD-40' });
+}
+function chartGA() {
+  const g = R.attacks.GAMMA.curve, series = [['Base RF', C_MOD.RF, g.RF.map(v => 100 * v)], ['Adv. trained RF', C_MOD.ADV, g.ADV.map(v => 100 * v)]];
+  lineChart('ch-ga', g.RF.map((_, i) => i + 1), series, { yMax: 100, tick: pctTick, tip: v => f1(v) + '%', yTitle: 'Mean best P(malware)',
+    xFmt: v => String(v), xTitle: 'Generation', hline: 50, hlineLbl: 'decision threshold' });
+}
+function renderCharts() { chartDefense(); chartTrade(); chartEps(); chartGA(); }
+
+// ── init ───────────────────────────────────────────────────────────────────
+async function init() {
+  initScan();
+  if (location.protocol === 'file:') {
+    const b = $('api-banner'); b.style.display = 'block';
+    b.textContent = 'This page needs the API server. Start it with:  uvicorn app.main:app --port 8000   and open http://localhost:8000';
+    $('sb-src').textContent = 'API not running'; return;
+  }
+  try {
+    R = await api('/api/results');
+    renderMeta(); renderOverview(); renderDataset(); renderAttackButtons(); renderAnalysis(); renderCharts(); renderProvenance();
+  } catch (e) {
+    const b = $('api-banner'); b.style.display = 'block'; b.textContent = 'Could not reach the API: ' + e.message;
+    $('sb-src').textContent = 'API error';
+  }
+}
+init();
+</script>
+</body>
+</html>

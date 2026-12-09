@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+# Trained models are rebuilt locally by run.py / scripts/train.py
+# (pickles depend on the installed scikit-learn version).
+artifacts/framework.joblib

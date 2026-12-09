@@ -1,0 +1,14 @@
+# Core ML
+numpy>=1.24
+pandas>=2.0
+scikit-learn>=1.3
+joblib>=1.3
+# PE parsing (static only - files are never executed)
+pefile>=2023.2.7
+# Web API
+fastapi>=0.110
+uvicorn>=0.27
+python-multipart>=0.0.9
+# Tests
+pytest>=7.4
+httpx>=0.25
